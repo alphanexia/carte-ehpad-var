@@ -3,9 +3,8 @@
 Carte de suivi de prospection reliée en direct au Google Sheets « Suivi prospection ».
 
 - Vue par défaut sur le Var, fond Plan IGN (Photo aérienne et OpenStreetMap au choix).
-- Communes teintées et chiffrées selon le nombre d'EHPAD.
-- Une épingle par établissement, colorée selon le **Statut** saisi dans le Sheets.
-- Au zoom rapproché, le **cadastre** s'affiche. En cliquant une épingle, on voit la parcelle (section, numéro, surface).
+- Vue d'ensemble : le nombre d'EHPAD par commune. En zoomant : une épingle par établissement, avec son nom, colorée selon le **Statut** saisi dans le Sheets.
+- Bouton « Me localiser » pour se repérer sur le terrain, avec l'EHPAD le plus proche.
 - Actualisation automatique toutes les 60 s, avec un bouton **Actualiser** en plus.
 - Repérage des doublons, des adresses imprécises et des adresses hors Var.
 
