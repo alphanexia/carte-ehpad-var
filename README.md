@@ -8,20 +8,16 @@ Carte de suivi de prospection reliée en direct au Google Sheets « Suivi prospe
 - Actualisation automatique toutes les 60 s, avec un bouton **Actualiser** en plus.
 - Repérage des doublons, des adresses imprécises et des adresses hors Var.
 
-## Mise en route (à faire une fois, sur ordinateur)
+## Lien avec le Sheets
 
-1. Dans le Google Sheets : **Extensions → Apps Script**, effacer le contenu, coller [`apps-script/Code.gs`](apps-script/Code.gs), puis **Enregistrer**.
-2. Recharger le Sheets. Un menu **🗺️ Carte** apparaît : lancer **Mettre à jour la carte** et accepter les autorisations.
-3. Dans Apps Script : **Déployer → Nouveau déploiement → Application Web**, avec *Exécuter en tant que : moi* et *Qui a accès : Tout le monde*. Copier l'URL qui se termine par `/exec`.
-4. Coller cette URL dans `index.html`, à la ligne `SOURCE: ''`.
+La page lit l'onglet publié en CSV (Google Sheets → Fichier → Partager → Publier sur le Web → CSV). Le lien est dans `index.html`, à la ligne `SOURCE:`. Google met à jour la version publiée quelques minutes après chaque modification, et la page la relit toutes les 60 s.
 
-Sans URL, la page affiche un aperçu construit avec les données de l'export PDF.
+Le dossier `apps-script/` contient une variante qui passe par un script. Elle n'est pas utilisée, parce que Google bloque son autorisation sur ce compte.
 
 ## Au quotidien
 
-- L'alternant ajoute une ligne (nom + adresse), et elle apparaît sur la carte au chargement suivant.
-- Colonne **Géoloc** : ✅ position exacte · 🟡 rue sans numéro · 🟠 lieu-dit · 🔴 commune seulement · ❌ introuvable.
-- Pour corriger une position : dans Google Maps, faire un clic droit sur le bâtiment pour copier « lat, lon », puis coller la valeur dans la colonne **Position manuelle**.
-- Seules ces colonnes sortent du Sheets : entité, nom, adresse, téléphone, email, statut, retour, date du contact. Les commentaires et les contacts restent privés (réglage `CHAMPS_PUBLICS` dans `Code.gs`).
+- L'alternant ajoute une ligne (nom + adresse), et elle apparaît sur la carte quelques minutes plus tard.
+- Précision affichée sur la carte : ✅ position exacte · 🟡 rue sans numéro · 🟠 lieu-dit · 🔴 commune seulement · ❌ introuvable.
+- Pour corriger une position, ajouter dans le Sheets une colonne **Position manuelle** et y coller « lat, lon » (dans Google Maps, clic droit sur le bâtiment).
 
 Données : adresses géocodées par la Géoplateforme IGN, fonds © IGN, contours des communes issus d'Etalab / IGN Admin Express.

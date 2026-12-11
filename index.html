@@ -179,9 +179,10 @@ footer button,footer a{flex:1;display:flex;align-items:center;justify-content:ce
    RÉGLAGES — c'est la seule partie à modifier
    ===================================================================== */
 const CONFIG = {
-  // URL de l'application Web Apps Script (se termine par /exec).
+  // Lien « Publier sur le Web » du Google Sheets au format CSV
+  // (ou URL d'une application Web Apps Script se terminant par /exec).
   // Vide = mode aperçu avec les données de démonstration.
-  SOURCE: '',
+  SOURCE: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vTCXNm7gjhn7fxPyMbjYsz0ohIGrN3Thj8TIZfcTkI5DU1VePoxvcT8A5uibLsmecdS5CyzFZIB5JhL/pub?output=csv',
   // Lien du Google Sheets (bouton « Ouvrir le Sheets » et liens vers chaque ligne).
   SHEET_URL: 'https://docs.google.com/spreadsheets/d/1jqcjTxO5TzvkpDFDwqPl5OG3irgcv4TwZ8s7yllR7FI/edit',
   // Rafraîchissement automatique, en secondes.
