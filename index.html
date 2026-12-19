@@ -213,9 +213,10 @@ const CONFIG = {
   REFRESH_S: 60,
   // Lien « Publier sur le Web » (CSV) de l'onglet Entreprises du Sheets AlphaDiag : pastilles dorées.
   // Vide = pas d'entreprises sur la carte.
-  SOURCE_ENTREPRISES: '',
+  // Accepte aussi le lien normal du Sheets s'il est partagé « Tous les utilisateurs disposant du lien ».
+  SOURCE_ENTREPRISES: 'https://docs.google.com/spreadsheets/d/15q7aenF5s5btTFuQWgAh8dfnwayBscsljgznBMwL6yY/edit?gid=696164252#gid=696164252',
   // Lien du Google Sheets Entreprises (liens « Ligne X du Sheets » des entreprises).
-  SHEET_ENTREPRISES_URL: '',
+  SHEET_ENTREPRISES_URL: 'https://docs.google.com/spreadsheets/d/15q7aenF5s5btTFuQWgAh8dfnwayBscsljgznBMwL6yY/edit?gid=696164252#gid=696164252',
   // Page AlphaDiag (bouton « Lancer un diagnostic » d'une entreprise).
   ALPHADIAG_URL: 'https://alphanexia.fr/alphadiag/',
 };
@@ -570,7 +571,8 @@ function popupEnt(e){
     ['Téléphone', e.telephone ? '<a href="tel:' + esc(e.telephone.replace(/\s/g, '')) + '">' + esc(e.telephone) + '</a>' : ''],
     ['Email', e.email ? '<a href="mailto:' + esc(e.email) + '">' + esc(e.email) + '</a>' : ''],
     ['Dernier contact', esc(e.date)], ['Retour', esc(e.retour)]].filter(r => r[1]);
-  const sheet = CONFIG.SHEET_ENTREPRISES_URL && e.ligne ? CONFIG.SHEET_ENTREPRISES_URL.replace(/[#?].*$/, '') + '#gid=0&range=A' + e.ligne : '';
+  const gidS = (CONFIG.SHEET_ENTREPRISES_URL.match(/[?&#]gid=(\d+)/) || [])[1] || '0';
+  const sheet = CONFIG.SHEET_ENTREPRISES_URL && e.ligne ? CONFIG.SHEET_ENTREPRISES_URL.replace(/[#?].*$/, '') + '#gid=' + gidS + '&range=A' + e.ligne : '';
   const diag = CONFIG.ALPHADIAG_URL ? CONFIG.ALPHADIAG_URL + (CONFIG.ALPHADIAG_URL.includes('?') ? '&' : '?') + 'e=' + encodeURIComponent(e.nom) : '';
   return '<div class="pop">' +
     '<span class="st" style="--c:' + e.st.c + '">' + esc(e.st.label) + '</span><span class="ent">Entreprise</span>' +
@@ -660,9 +662,27 @@ async function fromCSV(){
 const HEAD_ENT = { nom:/^(entreprise|nom de l.?entreprise|societe|raison sociale|enseigne|nom$)/, siren:/^(siren|siret)/, site:/^(site|url)/, facebook:/^facebook/,
   instagram:/^instagram/, tiktok:/^tik ?tok/, youtube:/^you ?tube/, adresse:/^adresse$|^adresse postale/, ville:/^(ville|commune)/, telephone:/^tel/, email:/^e-?mail|^courriel/,
   statut:/^statut/, retour:/^retour/, date:/^date/, lat:/^latitude/, lon:/^longitude/, manuel:/^position manuelle/ };
+// Lien normal du Sheets → CSV ; si Google refuse, on passe par l'export « gviz » (même contenu)
+function liensCSV(u){
+  if (/\/spreadsheets\/d\/e\//.test(u)) return [/output=csv/.test(u) ? u : u.replace(/\/pub(html)?(\?|$)/, '/pub?output=csv&').replace(/&$/, '')];
+  const m = u.match(/docs\.google\.com\/spreadsheets\/d\/([\w-]{20,})/); if (!m) return [u];
+  const gid = (u.match(/[?&#]gid=(\d+)/) || [])[1] || '0';
+  return ['https://docs.google.com/spreadsheets/d/' + m[1] + '/export?format=csv&gid=' + gid,
+          'https://docs.google.com/spreadsheets/d/' + m[1] + '/gviz/tq?tqx=out:csv&headers=0&gid=' + gid];
+}
+async function lireEnt(){
+  let err;
+  for (const u of liensCSV(SOURCE_ENT)) {
+    try {
+      const r = await fetch(u + (u.includes('?') ? '&' : '?') + 't=' + Date.now()); if (!r.ok) throw new Error(r.status);
+      const x = await r.text(); if (/^\s*</.test(x)) throw new Error('pas un CSV');
+      return x;
+    } catch (e) { err = e; }
+  }
+  throw err;
+}
 async function fromEnt(){
-  const r = await fetch(SOURCE_ENT + (SOURCE_ENT.includes('?') ? '&' : '?') + 't=' + Date.now()); if (!r.ok) throw new Error(r.status);
-  const t = parseCSV(await r.text());
+  const t = parseCSV(await lireEnt());
   // La ligne des titres peut être précédée d'un bandeau : on la cherche dans les premières lignes
   let hi = -1, ix = {};
   for (let i = 0; i < Math.min(8, t.length) && hi < 0; i++) {
