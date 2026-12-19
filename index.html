@@ -99,6 +99,7 @@ footer button,footer a{flex:1;display:flex;align-items:center;justify-content:ce
   <p class="demo" id="demo">Aperçu avec les données de l'export PDF : la carte lira le Google Sheets en direct une fois le script installé.</p>
   <div class="tools">
     <input id="q" type="search" placeholder="Rechercher un EHPAD, une rue, une commune…" autocomplete="off">
+    <div class="types" id="types" hidden></div>
     <div class="chips" id="chips"></div>
     <div class="filt" id="filt"><span id="filtTxt"></span><button id="filtX">Tout afficher</button></div>
   </div>
@@ -168,6 +169,29 @@ footer button,footer a{flex:1;display:flex;align-items:center;justify-content:ce
   .kpi{padding:7px 10px}.kpi b{font-size:22px}.kpi span{font-size:11px}
   footer{padding:8px 12px 10px}
 }
+/* Entreprises (Sheets AlphaDiag) : pastilles dorées */
+.types{display:flex;flex-wrap:wrap;gap:6px}
+.type{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:600;padding:6px 12px;border-radius:10px;border:1px solid var(--line);background:transparent;cursor:pointer;min-height:36px;color:#fff}
+.type em{font-style:normal;color:var(--mut);font-variant-numeric:tabular-nums}
+.type.off{opacity:.42}.type.off b{text-decoration:line-through}
+.type .g{width:11px;height:15px;flex:none}
+.type .p{width:13px;height:13px;flex:none;border-radius:50%;background:#F2B33D;box-shadow:0 0 0 2px #040828,0 0 0 3.5px rgba(255,255,255,.55)}
+.it.ent>i{background:#F2B33D;box-shadow:0 0 0 2.5px var(--c)}
+.tag.ent{background:#4a3708;color:#ffd47a}
+.past{background:none;border:0}
+.past div{width:16px;height:16px;border-radius:50%;background:#F2B33D;border:2.5px solid #040828;box-shadow:0 0 0 2px #fff,0 2px 6px rgba(19,36,46,.45);display:grid;place-items:center;transform:translate(-50%,-50%);transition:transform .2s}
+.past div i{width:6px;height:6px;border-radius:50%;background:var(--c);box-shadow:0 0 0 1.5px #fff}
+.z-name .past div{width:21px;height:21px;border-width:3px}
+.z-name .past div i{width:8px;height:8px}
+.past:hover div{transform:translate(-50%,-50%) scale(1.15)}
+.past.new div::after{content:"";position:absolute;width:16px;height:16px;border-radius:50%;border:3px solid #F2B33D;animation:ring 1.6s ease-out 4}
+.pop .ent{display:inline-block;margin-left:6px;font-size:11.5px;font-weight:700;color:#8a5a00;background:#fff3cf;padding:2px 8px;border-radius:99px;vertical-align:1px}
+.pop .res{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0}
+.pop .res a,.pop .res span{font-size:12.5px;font-weight:600;padding:4px 9px;border-radius:99px;text-decoration:none;border:1px solid var(--line);color:var(--ink)}
+.pop .res a:hover{border-color:var(--ink)}
+.pop .res span{color:#98a0b3;border-style:dashed;text-decoration:line-through}
+.pop .acts a.diag{background:#7C3AED;border-color:#7C3AED;color:#fff}
+.pop .acts a.diag:hover{background:#6a2ee0}
 </style>
 <main id="map" aria-label="Carte des EHPAD du Var"></main>
 <div id="toast" role="status"></div>
@@ -187,6 +211,13 @@ const CONFIG = {
   SHEET_URL: 'https://docs.google.com/spreadsheets/d/1jqcjTxO5TzvkpDFDwqPl5OG3irgcv4TwZ8s7yllR7FI/edit',
   // Rafraîchissement automatique, en secondes.
   REFRESH_S: 60,
+  // Lien « Publier sur le Web » (CSV) de l'onglet Entreprises du Sheets AlphaDiag : pastilles dorées.
+  // Vide = pas d'entreprises sur la carte.
+  SOURCE_ENTREPRISES: '',
+  // Lien du Google Sheets Entreprises (liens « Ligne X du Sheets » des entreprises).
+  SHEET_ENTREPRISES_URL: '',
+  // Page AlphaDiag (bouton « Lancer un diagnostic » d'une entreprise).
+  ALPHADIAG_URL: 'https://alphanexia.fr/alphadiag/',
 };
 /* ===================================================================== */
 
@@ -196,6 +227,7 @@ const DEMO_ROWS = [{"entite":"EHPAD","nom":"EHPAD Les Tilleuls","adresse":"12 ru
 
 const qs = new URLSearchParams(location.search);
 const SOURCE = (qs.get('source') || CONFIG.SOURCE || '').trim();
+const SOURCE_ENT = (qs.get('entreprises') || CONFIG.SOURCE_ENTREPRISES || '').trim();
 const MODE = !SOURCE ? 'demo' : /output=csv|out:csv|\.csv(\?|$)/i.test(SOURCE) ? 'csv' : 'apps';
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -316,6 +348,7 @@ const communes = L.geoJSON(COMMUNES, {
 }).addTo(map);
 
 const markers = L.layerGroup();
+const entMarkers = L.layerGroup().addTo(map); // entreprises : visibles à tous les niveaux de zoom
 const badges = L.layerGroup();
 
 L.control.zoom({ position:'topright' }).addTo(map);
@@ -343,8 +376,8 @@ map.on('locationfound', e => {
   loc._a.classList.remove('busy'); meLayer.clearLayers();
   L.circle(e.latlng, { radius:e.accuracy, color:'#1a73e8', weight:1, fillOpacity:.08, interactive:false }).addTo(meLayer);
   L.marker(e.latlng, { icon:L.divIcon({ className:'', html:'<div class="me"></div>', iconSize:[16, 16], iconAnchor:[8, 8] }), interactive:false, zIndexOffset:2000 }).addTo(meLayer);
-  const near = DATA.filter(x => x.lat !== null).map(x => ({ x, d:e.latlng.distanceTo([x.lat, x.lon]) })).sort((a, b) => a.d - b.d)[0];
-  if (near) toast('Vous êtes ici. EHPAD le plus proche : ' + near.x.nom + ' (' + (near.d < 1000 ? Math.round(near.d) + ' m' : (near.d / 1000).toFixed(1).replace('.', ',') + ' km') + ')');
+  const near = DATA.filter(x => x.lat !== null && F.types.has(x.type)).map(x => ({ x, d:e.latlng.distanceTo([x.lat, x.lon]) })).sort((a, b) => a.d - b.d)[0];
+  if (near) toast('Vous êtes ici. ' + (near.x.type === 'ent' ? 'Entreprise' : 'EHPAD') + ' le plus proche : ' + near.x.nom + ' (' + (near.d < 1000 ? Math.round(near.d) + ' m' : (near.d / 1000).toFixed(1).replace('.', ',') + ' km') + ')');
 });
 map.on('locationerror', () => { loc._a.classList.remove('busy'); toast('Position indisponible : autorisez la localisation dans le navigateur.'); });
 
@@ -363,7 +396,8 @@ map.on('zoomend', onZoom); onZoom();
 
 /* ---------- Données ---------- */
 let DATA = [], prevKeys = null, lastOK = 0, busy = false;
-const F = { q:'', st:new Set(), warn:false, com:null };
+const F = { q:'', st:new Set(), warn:false, com:null, types:new Set(['ehpad', 'ent']) };
+let ENT_ROWS = [], entErr = false;
 const mk = new Map();
 
 function pinIcon(e, isNew){
@@ -374,17 +408,22 @@ function pinIcon(e, isNew){
   return L.divIcon({ className:'pin' + (isNew ? ' new' : ''), html:svg, iconSize:[28, 38], iconAnchor:[14, 37], popupAnchor:[0, -34], tooltipAnchor:[12, -22] });
 }
 
-function prepare(rows){
+function pastIcon(e, isNew){
+  return L.divIcon({ className:'past' + (isNew ? ' new' : ''), html:'<div style="--c:' + e.st.c + '"><i></i></div>', iconSize:[0, 0], popupAnchor:[0, -12], tooltipAnchor:[12, 0] });
+}
+
+function prepare(rows, type = 'ehpad'){
   const by = new Map();
   rows.forEach(r => {
     const nom = String(r.nom || '').trim(), adresse = String(r.adresse || '').replace(/\s+/g, ' ').trim();
     if (!nom && !adresse) return;
-    const key = norm(nom) + '|' + norm(adresse);
+    const key = (type === 'ent' ? 'ent|' : '') + norm(nom) + '|' + norm(adresse);
     if (by.has(key)) { by.get(key).dup.push(r.ligne); return; }
     const lat = parseFloat(String(r.lat ?? '').replace(',', '.')), lon = parseFloat(String(r.lon ?? '').replace(',', '.'));
     const located = isFinite(lat) && isFinite(lon) && Math.abs(lat) > 1;
     const e = { ligne:r.ligne, entite:r.entite || '', nom: nom || '(sans nom)', adresse, telephone:r.telephone || '', email:r.email || '', retour:r.retour || '', date:r.date || '', trouve:r.trouve || '', key, dup:[],
-      lat: located ? lat : null, lon: located ? lon : null, prec: prec(r.geoloc, located), st: statut(r.statut) };
+      lat: located ? lat : null, lon: located ? lon : null, prec: prec(r.geoloc, located), st: statut(r.statut), type,
+      siren: r.siren || '', site: r.site || '', facebook: r.facebook || '', instagram: r.instagram || '', tiktok: r.tiktok || '', youtube: r.youtube || '' };
     const c = located ? communeAt(lon, lat) : null;
     e.insee = c ? c.i : '';
     e.commune = c ? c.n : (r.commune || cityFromAddr(adresse) || 'Commune inconnue');
@@ -395,10 +434,11 @@ function prepare(rows){
 }
 
 function match(e){
+  if (!F.types.has(e.type)) return false;
   if (F.st.size && !F.st.has(e.st.key)) return false;
   if (F.warn && !e.prec.warn) return false;
   if (F.com && e.grp !== F.com) return false;
-  if (F.q) { const h = norm(e.nom + ' ' + e.adresse + ' ' + e.commune + ' ' + e.st.label); if (!F.q.split(' ').every(w => h.includes(w))) return false; }
+  if (F.q) { const h = norm(e.nom + ' ' + e.adresse + ' ' + e.commune + ' ' + e.st.label + ' ' + (e.type === 'ent' ? 'entreprise ' + e.siren : 'ehpad')); if (!F.q.split(' ').every(w => h.includes(w))) return false; }
   return true;
 }
 
@@ -406,20 +446,30 @@ function render(fresh){
   const freshK = new Set((fresh || []).map(e => e.key));
   const vis = DATA.filter(match);
 
-  // Indicateurs (sur l'ensemble)
-  const loc = DATA.filter(e => e.lat !== null);
+  // Indicateurs (sur les types affichés)
+  const base = DATA.filter(e => F.types.has(e.type));
+  const loc = base.filter(e => e.lat !== null);
   const coms = new Set(loc.filter(e => e.insee).map(e => e.insee));
-  const dups = DATA.reduce((s, e) => s + e.dup.length, 0);
-  $('#kTot').textContent = DATA.length;
-  $('#kTotL').textContent = dups ? 'établissements · ' + dups + ' doublon' + (dups > 1 ? 's' : '') : 'établissements';
+  const dups = base.reduce((s, e) => s + e.dup.length, 0);
+  const lib = F.types.size === 2 && ENT_ROWS.length ? 'lieux' : F.types.has('ent') && !F.types.has('ehpad') ? 'entreprises' : 'établissements';
+  $('#kTot').textContent = base.length;
+  $('#kTotL').textContent = dups ? lib + ' · ' + dups + ' doublon' + (dups > 1 ? 's' : '') : lib;
   $('#kCom').textContent = coms.size;
-  $('#kOk').textContent = DATA.filter(e => e.prec.ok).length;
-  $('#kVer').textContent = DATA.filter(e => e.prec.warn).length;
+  $('#kOk').textContent = base.filter(e => e.prec.ok).length;
+  $('#kVer').textContent = base.filter(e => e.prec.warn).length;
+
+  // Filtre EHPAD / Entreprises (pastilles dorées)
+  $('#types').hidden = !SOURCE_ENT;
+  if (SOURCE_ENT) {
+    const nb = t => DATA.filter(e => e.type === t).length;
+    $('#types').innerHTML = [['ehpad', 'EHPAD', '<svg class="g" viewBox="0 0 28 38"><path d="M14 36.5S26 23.4 26 14A12 12 0 0 0 2 14c0 9.4 12 22.5 12 22.5z" fill="#7b8a97" stroke="#fff" stroke-width="3"/></svg>'], ['ent', 'Entreprises', '<i class="p"></i>']]
+      .map(([t, l, ic]) => '<button class="type' + (F.types.has(t) ? '' : ' off') + '" data-type="' + t + '" aria-pressed="' + F.types.has(t) + '">' + ic + '<b>' + l + '</b> <em>' + nb(t) + '</em></button>').join('');
+  }
   $('#kWarn').classList.toggle('act', F.warn);
 
   // Pastilles de statut (servent aussi de légende)
   const stc = new Map();
-  DATA.forEach(e => { const s = stc.get(e.st.key) || { ...e.st, n:0 }; s.n++; stc.set(e.st.key, s); });
+  base.forEach(e => { const s = stc.get(e.st.key) || { ...e.st, n:0 }; s.n++; stc.set(e.st.key, s); });
   $('#chips').innerHTML = [...stc.values()].sort((a, b) => b.n - a.n).map(s =>
     '<button class="chip' + (F.st.has(s.key) ? ' on' : '') + '" data-st="' + esc(s.key) + '" style="--c:' + s.c + '"><i></i>' + esc(s.label) + ' <em>' + s.n + '</em></button>').join('');
 
@@ -432,11 +482,11 @@ function render(fresh){
 
   // Comptage par commune -> teinte + pastilles chiffrées
   countBy = new Map();
-  vis.forEach(e => { if (e.insee) countBy.set(e.insee, (countBy.get(e.insee) || 0) + 1); });
+  vis.forEach(e => { if (e.insee && e.type === 'ehpad') countBy.set(e.insee, (countBy.get(e.insee) || 0) + 1); });
   communes.setStyle(communes.options.style);
   badges.clearLayers();
   const avg = new Map();
-  vis.forEach(e => { if (!e.insee) return; const a = avg.get(e.insee) || [0, 0, 0]; a[0] += e.lat; a[1] += e.lon; a[2]++; avg.set(e.insee, a); });
+  vis.forEach(e => { if (!e.insee || e.type !== 'ehpad') return; const a = avg.get(e.insee) || [0, 0, 0]; a[0] += e.lat; a[1] += e.lon; a[2]++; avg.set(e.insee, a); });
   COM.forEach(c => {
     const n = countBy.get(c.i), a = avg.get(c.i); if (!n || !a) return;
     const b = L.marker([a[0] / a[2], a[1] / a[2]], { icon: L.divIcon({ className:'badge', iconSize:[0, 0], html:'<div><b>' + n + '</b><span>' + esc(c.n) + '</span></div>' }), keyboard:false, zIndexOffset:1000 });
@@ -446,7 +496,7 @@ function render(fresh){
 
   // Épingles
   const visK = new Set(vis.map(e => e.key));
-  mk.forEach((m, k) => { if (!visK.has(k) || !DATA.some(e => e.key === k)) { markers.removeLayer(m); if (!DATA.some(e => e.key === k)) mk.delete(k); } });
+  mk.forEach((m, k) => { if (!visK.has(k) || !DATA.some(e => e.key === k)) { markers.removeLayer(m); entMarkers.removeLayer(m); if (!DATA.some(e => e.key === k)) mk.delete(k); } });
   vis.forEach(e => {
     if (e.lat === null) return;
     let m = mk.get(e.key);
@@ -460,9 +510,9 @@ function render(fresh){
     }
     m._e = e;
     m.setLatLng([e.lat, e.lon]);
-    m.setIcon(pinIcon(e, freshK.has(e.key)));
-    m.setPopupContent(popup(e));
-    markers.addLayer(m);
+    m.setIcon(e.type === 'ent' ? pastIcon(e, freshK.has(e.key)) : pinIcon(e, freshK.has(e.key)));
+    m.setPopupContent(e.type === 'ent' ? popupEnt(e) : popup(e));
+    (e.type === 'ent' ? entMarkers : markers).addLayer(m);
   });
 
   // Liste groupée par commune
@@ -473,10 +523,11 @@ function render(fresh){
   $('#list').innerHTML = gl.length ? gl.map(g =>
     '<div class="grp"><button class="gh' + (g.id.startsWith('~') ? ' muted' : '') + '" data-g="' + esc(g.id) + '"><span>' + esc(g.name) + '</span><em>' + g.items.length + '</em></button>' +
     g.items.sort((a, b) => a.nom.localeCompare(b.nom, 'fr')).map(e =>
-      '<button class="it' + (freshK.has(e.key) ? ' new' : '') + '" data-k="' + esc(e.key) + '" style="--c:' + e.st.c + '"><i></i><span><b>' + esc(e.nom) +
+      '<button class="it' + (e.type === 'ent' ? ' ent' : '') + (freshK.has(e.key) ? ' new' : '') + '" data-k="' + esc(e.key) + '" style="--c:' + e.st.c + '"><i></i><span><b>' + esc(e.nom) +
+      (e.type === 'ent' && F.types.size === 2 ? '<span class="tag ent">entreprise</span>' : '') +
       (e.dup.length ? '<span class="tag">doublon ×' + (e.dup.length + 1) + '</span>' : '') + '</b><small>' + esc(e.adresse || 'Adresse manquante') + '</small></span>' +
       '<em title="' + esc(e.prec.txt) + '">' + esc(e.prec.txt.split(' ')[0]) + '</em></button>').join('') + '</div>').join('')
-    : '<p class="empty">Aucun établissement ne correspond.</p>';
+    : '<p class="empty">Aucun lieu ne correspond.</p>';
 }
 
 function popup(e){
@@ -497,6 +548,41 @@ function popup(e){
     '<div class="acts">' +
       (gm ? '<a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=' + gm + '">Itinéraire</a>' +
             '<a target="_blank" rel="noopener" href="https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=' + gm + '">Street View</a>' +
+            '<a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=' + gm + '">Google Maps</a>' : '') +
+      (sheet ? '<a target="_blank" rel="noopener" href="' + esc(sheet) + '">Ligne ' + esc(e.ligne) + ' du Sheets</a>' : '') +
+    '</div></div>';
+}
+
+const ABSENT = /^(aucun|aucune|non|no|none|n\/?a|-+|—|x|n'?existe pas|pas de compte|pas de site|absent|inexistant|0)$/i;
+const https = v => /^https?:\/\//i.test(v) ? v : 'https://' + v.replace(/^\/+/, '');
+const RESEAUX = [
+  ['site', 'Site web', v => https(v)],
+  ['facebook', 'Facebook', v => /facebook\.com|fb\.com/i.test(v) ? https(v) : 'https://www.facebook.com/' + v.replace(/^@/, '')],
+  ['instagram', 'Instagram', v => /instagram\.com/i.test(v) ? https(v) : 'https://www.instagram.com/' + v.replace(/^@/, '').trim() + '/'],
+  ['tiktok', 'TikTok', v => /tiktok\.com/i.test(v) ? https(v) : 'https://www.tiktok.com/@' + v.replace(/^@/, '').trim()],
+  ['youtube', 'YouTube', v => /youtube\.com|youtu\.be/i.test(v) ? https(v) : 'https://www.youtube.com/@' + v.replace(/^@/, '').trim()],
+];
+function popupEnt(e){
+  const gm = e.lat !== null ? e.lat.toFixed(6) + ',' + e.lon.toFixed(6) : '';
+  const siren = String(e.siren).replace(/\D/g, '').slice(0, 9);
+  const res = RESEAUX.map(([k, l, u]) => { const v = String(e[k] || '').trim(); return !v ? '' : ABSENT.test(v) ? '<span title="N\'existe pas">' + l + '</span>' : '<a target="_blank" rel="noopener" href="' + esc(u(v)) + '">' + l + ' ↗</a>'; }).filter(Boolean).join('');
+  const rows = [['SIREN', siren.length === 9 ? '<a target="_blank" rel="noopener" href="https://annuaire-entreprises.data.gouv.fr/entreprise/' + siren + '">' + esc(siren.replace(/(\d{3})(?=\d)/g, '$1 ')) + '</a>' : ''],
+    ['Téléphone', e.telephone ? '<a href="tel:' + esc(e.telephone.replace(/\s/g, '')) + '">' + esc(e.telephone) + '</a>' : ''],
+    ['Email', e.email ? '<a href="mailto:' + esc(e.email) + '">' + esc(e.email) + '</a>' : ''],
+    ['Dernier contact', esc(e.date)], ['Retour', esc(e.retour)]].filter(r => r[1]);
+  const sheet = CONFIG.SHEET_ENTREPRISES_URL && e.ligne ? CONFIG.SHEET_ENTREPRISES_URL.replace(/[#?].*$/, '') + '#gid=0&range=A' + e.ligne : '';
+  const diag = CONFIG.ALPHADIAG_URL ? CONFIG.ALPHADIAG_URL + (CONFIG.ALPHADIAG_URL.includes('?') ? '&' : '?') + 'e=' + encodeURIComponent(e.nom) : '';
+  return '<div class="pop">' +
+    '<span class="st" style="--c:' + e.st.c + '">' + esc(e.st.label) + '</span><span class="ent">Entreprise</span>' +
+    '<h3>' + esc(e.nom) + '</h3>' +
+    (norm(e.adresse) !== norm(e.commune) ? '<p class="adr">' + esc(e.adresse) + '</p>' : '') +
+    '<p class="com">' + esc(e.commune) + (e.dup.length ? ' · <span class="tag">doublon ×' + (e.dup.length + 1) + '</span>' : '') + '</p>' +
+    (res ? '<div class="res">' + res + '</div>' : '') +
+    (e.prec.warn ? '<div class="prec w">' + esc(e.prec.txt) + (e.trouve ? '<small>Adresse retenue : ' + esc(e.trouve) + '</small>' : '') + '<small>Pour corriger : ajouter l\'adresse, ou coller « lat, lon » dans la colonne Position manuelle du Sheets.</small></div>' : '') +
+    (rows.length ? '<dl>' + rows.map(r => '<dt>' + r[0] + '</dt><dd>' + r[1] + '</dd>').join('') + '</dl>' : '') +
+    '<div class="acts">' +
+      (diag ? '<a class="diag" target="_blank" rel="noopener" href="' + esc(diag) + '">Lancer un diagnostic</a>' : '') +
+      (gm ? '<a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=' + gm + '">Itinéraire</a>' +
             '<a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=' + gm + '">Google Maps</a>' : '') +
       (sheet ? '<a target="_blank" rel="noopener" href="' + esc(sheet) + '">Ligne ' + esc(e.ligne) + ' du Sheets</a>' : '') +
     '</div></div>';
@@ -571,6 +657,49 @@ async function fromCSV(){
   h.forEach((x, i) => Object.keys(HEAD).forEach(k => { if (ix[k] === undefined && HEAD[k].test(x)) ix[k] = i; }));
   return geocodeRows(t.map((c, n) => { const o = { ligne:n + 2 }; Object.keys(ix).forEach(k => { o[k] = c[ix[k]] || ''; }); return o; }));
 }
+const HEAD_ENT = { nom:/^(entreprise|nom de l.?entreprise|societe|raison sociale|enseigne|nom$)/, siren:/^(siren|siret)/, site:/^(site|url)/, facebook:/^facebook/,
+  instagram:/^instagram/, tiktok:/^tik ?tok/, youtube:/^you ?tube/, adresse:/^adresse$|^adresse postale/, ville:/^(ville|commune)/, telephone:/^tel/, email:/^e-?mail|^courriel/,
+  statut:/^statut/, retour:/^retour/, date:/^date/, lat:/^latitude/, lon:/^longitude/, manuel:/^position manuelle/ };
+async function fromEnt(){
+  const r = await fetch(SOURCE_ENT + (SOURCE_ENT.includes('?') ? '&' : '?') + 't=' + Date.now()); if (!r.ok) throw new Error(r.status);
+  const t = parseCSV(await r.text());
+  // La ligne des titres peut être précédée d'un bandeau : on la cherche dans les premières lignes
+  let hi = -1, ix = {};
+  for (let i = 0; i < Math.min(8, t.length) && hi < 0; i++) {
+    const o = {};
+    t[i].forEach((x, j) => { const n = norm(x); Object.keys(HEAD_ENT).forEach(k => { if (o[k] === undefined && HEAD_ENT[k].test(n)) o[k] = j; }); });
+    if (o.nom !== undefined && Object.keys(o).length >= 3) { hi = i; ix = o; }
+  }
+  if (hi < 0) throw new Error('colonnes introuvables');
+  const rows = t.slice(hi + 1).map((c, n) => { const o = { ligne:hi + n + 2 }; Object.keys(ix).forEach(k => { o[k] = String(c[ix[k]] || '').trim(); }); return o; }).filter(o => o.nom);
+  return geocodeEnt(rows);
+}
+// Siège officiel d'après le SIREN (API Recherche d'entreprises) : sert quand l'adresse n'est pas remplie
+async function siege(siren){
+  const s = String(siren || '').replace(/\D/g, '').slice(0, 9); if (s.length !== 9) return null;
+  const ck = 'siege1:' + s, hit = store.get(ck); if (hit) return hit;
+  try {
+    const r = await fetch('https://recherche-entreprises.api.gouv.fr/search?q=' + s + '&page=1&per_page=1'); if (!r.ok) return null;
+    const e = ((await r.json()).results || []).find(x => x.siren === s); if (!e || !e.siege) return null;
+    const g = { adresse:e.siege.adresse || '', lat:parseFloat(e.siege.latitude), lon:parseFloat(e.siege.longitude) };
+    store.set(ck, g); return g;
+  } catch (err) { return null; }
+}
+async function geocodeEnt(rows){
+  // 1) position manuelle  2) adresse (+ ville)  3) siège du SIREN  4) ville seule
+  for (const r of rows) {
+    const man = String(r.manuel || '').match(/(-?\d{1,2}[.,]\d+)\s*[,;\s]\s*(-?\d{1,3}[.,]\d+)/);
+    if (man) { Object.assign(r, { lat:man[1].replace(',', '.'), lon:man[2].replace(',', '.'), geoloc:'📍 Manuelle' }); if (!r.adresse) r.adresse = r.ville || ''; continue; }
+    if (r.adresse && r.ville && !/\b\d{5}\b/.test(r.adresse) && !norm(r.adresse).includes(norm(r.ville))) r.adresse += ', ' + r.ville;
+    if (!r.adresse && String(r.siren || '').replace(/\D/g, '').length >= 9) {
+      const g = await siege(r.siren);
+      if (g) { r.adresse = g.adresse; if (isFinite(g.lat) && isFinite(g.lon)) Object.assign(r, { lat:g.lat, lon:g.lon, geoloc:'✅ Siège officiel (SIREN)', trouve:g.adresse }); }
+    }
+    if (!r.adresse && r.ville) r.adresse = r.ville;
+  }
+  return geocodeRows(rows);
+}
+
 async function fromDemo(){ return geocodeRows(DEMO_ROWS.map((r, i) => ({ ...r, ligne:i + 2 }))); }
 
 const GEO_URL = 'https://data.geopf.fr/geocodage/search?index=address&limit=1&q=';
@@ -615,14 +744,19 @@ async function load(){
   if (busy) return; busy = true;
   setLive('load', 'Mise à jour…');
   try {
-    const rows = MODE === 'apps' ? await fromApps() : MODE === 'csv' ? await fromCSV() : await fromDemo();
-    const items = prepare(rows);
+    const [rows, ents] = await Promise.all([
+      MODE === 'apps' ? fromApps() : MODE === 'csv' ? fromCSV() : fromDemo(),
+      SOURCE_ENT ? fromEnt().catch(err => { console.error(err); return null; }) : Promise.resolve([]),
+    ]);
+    if (ents) { ENT_ROWS = ents; entErr = false; }
+    else if (!entErr) { entErr = true; toast('Sheets Entreprises injoignable : vérifiez le lien SOURCE_ENTREPRISES (Publier sur le Web, format CSV).'); }
+    const items = [...prepare(rows), ...prepare(ENT_ROWS, 'ent')];
     const fresh = prevKeys ? items.filter(e => !prevKeys.has(e.key)) : [];
     prevKeys = new Set(items.map(e => e.key));
     DATA = items; lastOK = Date.now();
     render(fresh);
     if (MODE === 'apps') store.set('ehpad83:cache', { t:lastOK, rows });
-    if (fresh.length) toast((fresh.length === 1 ? 'Nouvel établissement : ' : fresh.length + ' nouveaux : ') + fresh.slice(0, 3).map(e => e.nom).join(', ') + (fresh.length > 3 ? '…' : ''));
+    if (fresh.length) toast((fresh.length === 1 ? 'Nouveau sur la carte : ' : fresh.length + ' nouveaux : ') + fresh.slice(0, 3).map(e => e.nom).join(', ') + (fresh.length > 3 ? '…' : ''));
     busy = false; ago();
   } catch (err) {
     console.error(err); busy = false;
@@ -639,6 +773,13 @@ $('#list').addEventListener('click', ev => {
 });
 let qt; $('#q').addEventListener('input', ev => { clearTimeout(qt); qt = setTimeout(() => { F.q = norm(ev.target.value); render(); }, 120); });
 $('#kWarn').addEventListener('click', () => { F.warn = !F.warn; render(); });
+$('#types').addEventListener('click', ev => {
+  const b = ev.target.closest('.type'); if (!b) return;
+  const t = b.dataset.type;
+  if (F.types.has(t)) { if (F.types.size > 1) F.types.delete(t); } else F.types.add(t);
+  render();
+});
+if (SOURCE_ENT) { document.querySelector('h1').textContent = 'Prospection du Var'; $('#q').placeholder = 'Rechercher un EHPAD, une entreprise, une rue…'; }
 $('#filtX').addEventListener('click', () => { F.com = null; F.warn = false; render(); fitVar(); });
 $('#refresh').addEventListener('click', load);
 const toggleSheet = () => { $('#panel').classList.toggle('open'); setTimeout(() => map.invalidateSize(), 300); };
