@@ -810,7 +810,15 @@ if (MODE === 'demo') $('#demo').classList.add('show');
 
 const cached = MODE === 'apps' && store.get('ehpad83:cache');
 if (cached && cached.rows) { DATA = prepare(cached.rows); prevKeys = new Set(DATA.map(e => e.key)); lastOK = cached.t; render(); }
-load();
+// ?voir=Nom : ouvre directement la fiche de ce lieu (lien « Voir sur la carte » d'AlphaDiag)
+function voirDepuisLien(){
+  const v = norm(qs.get('voir') || ''); if (!v) return;
+  const e = DATA.find(x => norm(x.nom) === v) || DATA.find(x => norm(x.nom).includes(v));
+  if (!e) return toast('« ' + qs.get('voir') + ' » n\'est pas (encore) sur la carte.');
+  if (!F.types.has(e.type)) { F.types.add(e.type); render(); }
+  focusItem(e.key);
+}
+Promise.resolve(load()).then(voirDepuisLien);
 setInterval(() => { if (MODE !== 'demo' && !document.hidden) load(); }, Math.max(15, CONFIG.REFRESH_S) * 1000);
 setInterval(ago, 5000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden && MODE !== 'demo' && Date.now() - lastOK > 20000) load(); });
