@@ -678,7 +678,7 @@ function prepare(rows, type = 'ehpad'){
     const located = isFinite(lat) && isFinite(lon) && Math.abs(lat) > 1;
     const e = { ligne:r.ligne, entite:r.entite || '', nom: nom || '(sans nom)', adresse, telephone:r.telephone || '', email:r.email || '', retour:r.retour || '', date:r.date || '', trouve:r.trouve || '', key, dup:[],
       lat: located ? lat : null, lon: located ? lon : null, prec: prec(r.geoloc, located), st: statut(r.statut), type,
-      secteur: String(r.secteur || '').replace(/\s+/g, ' ').trim(), siren: r.siren || '', site: r.site || '', facebook: r.facebook || '', instagram: r.instagram || '', tiktok: r.tiktok || '', youtube: r.youtube || '' };
+      secteur: String(r.secteur || '').replace(/\s+/g, ' ').trim(), diag: r.diag || '', diagInterne: r.diagInterne || '', diagDate: r.diagDate || '', siren: r.siren || '', site: r.site || '', facebook: r.facebook || '', instagram: r.instagram || '', tiktok: r.tiktok || '', youtube: r.youtube || '' };
     const c = located ? communeAt(lon, lat) : null;
     e.commune = c ? c.n : (r.commune || cityFromAddr(adresse) || 'Commune inconnue');
     // Hors du Var, la commune est reconnue par son nom et a sa pastille comme les autres
@@ -839,7 +839,35 @@ let adMdp = store.get('ad:mdp') || '';
 let adCourant = null;
 const adMinut = new Map();
 const adCle = e => norm(e.nom);
-const diagDe = e => DIAGS[adCle(e)];
+// Dernier diagnostic : celui de cet appareil, ou celui noté dans le Sheets (colonnes Diagnostic / Fiche interne / Date du diag)
+const adJour = t => { const m = String(t || '').match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/); return m ? new Date(+m[3], m[2] - 1, +m[1]).getTime() : 0; };
+const diagDe = e => {
+  const j = DIAGS[adCle(e)];
+  const s = e && /^https?:\/\//.test(e.diag || '') ? { statut:'termine', lien:e.diag, lienInterne:/^https?:\/\//.test(e.diagInterne || '') ? e.diagInterne : '', jour:e.diagDate || '', sheets:true } : null;
+  if (!s || (j && j.statut === 'en_cours')) return j || s;
+  if (!j) return s;
+  return j.lien === s.lien || (j.fin || j.debut || 0) >= adJour(s.jour) ? j : s;
+};
+// Ouvre le Google Doc dans l'appli Google Docs du téléphone (navigateur si l'appli n'est pas installée)
+const AD_UA = navigator.userAgent;
+const AD_ANDROID = /android/i.test(AD_UA);
+const AD_IOS = /iPad|iPhone|iPod/.test(AD_UA) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+function adLienDoc(u, texte, cls){
+  const m = String(u || '').match(/^https:\/\/docs\.google\.com\/((document|presentation)\/d\/[\w-]+.*)$/);
+  const slides = m && m[2] === 'presentation';
+  if (m && AD_ANDROID) return '<a class="' + cls + '" href="' + esc('intent://docs.google.com/' + m[1] + '#Intent;scheme=https;package=com.google.android.apps.docs.editors.' + (slides ? 'slides' : 'docs') + ';S.browser_fallback_url=' + encodeURIComponent(u) + ';end') + '">' + texte + '</a>';
+  return '<a class="' + cls + '" target="_blank" rel="noopener" href="' + esc(u) + '"' + (m && AD_IOS ? ' data-gdocs="' + esc((slides ? 'googleslides' : 'googledocs') + '://docs.google.com/' + m[1]) + '"' : '') + '>' + texte + '</a>';
+}
+// iPhone : on tente l'appli Google Docs, et si elle ne s'ouvre pas, le lien web prend le relais
+document.addEventListener('click', ev => {
+  const a = ev.target.closest && ev.target.closest('a[data-gdocs]'); if (!a) return;
+  ev.preventDefault();
+  const web = a.href; let parti = false;
+  const vu = () => { if (document.hidden) parti = true; };
+  document.addEventListener('visibilitychange', vu, { once:true });
+  location.href = a.dataset.gdocs;
+  setTimeout(() => { if (!parti && !document.hidden) window.open(web, '_blank', 'noopener'); }, 1400);
+}, true);
 const adSauver = () => store.set('ad:diags', DIAGS);
 class AdErreur extends Error { constructor(code, message){ super(message); this.code = code; } }
 
@@ -950,7 +978,7 @@ $('#adForm').addEventListener('submit', async ev => {
     DIAGS[adCle(e)] = { id: String(d.id), nom: e.nom, statut: 'en_cours', debut: Date.now() };
     adSauver(); adFermer(); adMaj(adCle(e), true);
     adPlanifier(adCle(e), 45000);
-    toast('Diagnostic lancé : ' + e.nom + '. Le lien du Google Doc s\'affichera dans sa fiche (3 à 5 min).');
+    toast('Diagnostic lancé : ' + e.nom + '. Les liens s\'afficheront dans sa fiche (3 à 5 min).');
   } catch (err) {
     if (err.code === 'mot_de_passe') { adMdp = ''; store.set('ad:mdp', ''); adDessiner(); $('#adErr').textContent = 'Mot de passe incorrect.'; $('#adMdpIn').focus(); }
     else { $('#adErr').textContent = err.message; btn.disabled = false; btn.textContent = 'Lancer le diagnostic'; }
@@ -1009,10 +1037,10 @@ function adBloc(e){
     const pc = Math.min(96, Math.round(s / 300 * 100));
     return '<div class="adres en"><b>Diagnostic en cours · ' + Math.floor(s / 60) + ' min ' + String(s % 60).padStart(2, '0') + '</b><span>' + esc(et) + '…</span><i class="adbarre"><i style="width:' + pc + '%"></i></i></div>';
   }
-  const date = new Date(d.fin || d.debut).toLocaleString('fr-FR', { day:'numeric', month:'short', hour:'2-digit', minute:'2-digit' });
-  if (d.statut === 'termine') return '<div class="adres ok"><b>Diagnostic du ' + esc(date) + '</b><span class="adliens">' +
-    (d.lien ? '<a class="p" target="_blank" rel="noopener" href="' + esc(d.lien) + '">Support client ↗</a>' : '') +
-    (d.lienInterne ? '<a target="_blank" rel="noopener" href="' + esc(d.lienInterne) + '">Fiche interne ↗</a>' : '') + '</span></div>';
+  const date = d.sheets ? d.jour : new Date(d.fin || d.debut).toLocaleString('fr-FR', { day:'numeric', month:'short', hour:'2-digit', minute:'2-digit' });
+  if (d.statut === 'termine') return '<div class="adres ok"><b>' + (date ? 'Diagnostic du ' + esc(date) : 'Dernier diagnostic') + '</b><span class="adliens">' +
+    (d.lien ? adLienDoc(d.lien, 'Support client ↗', 'p') : '') +
+    (d.lienInterne ? adLienDoc(d.lienInterne, 'Fiche interne ↗', '') : '') + '</span></div>';
   return '<div class="adres err"><b>Diagnostic arrêté (' + esc(date) + ')</b><span>' + esc(d.message || '') + '</span></div>';
 }
 // Reprise des diagnostics en cours à l'ouverture de l'appli
@@ -1215,8 +1243,8 @@ async function fromCSV(){
 }
 const HEAD_ENT = { nom:/^(entreprise|nom de l.?entreprise|societe|raison sociale|enseigne|nom$)/, siren:/^(siren|siret)/, site:/^(site|url)/, facebook:/^facebook/,
   instagram:/^instagram/, tiktok:/^tik ?tok/, youtube:/^you ?tube/, adresse:/^adresse$|^adresse postale/, ville:/^(ville|commune)/, telephone:/^tel/, email:/^e-?mail|^courriel/,
-  statut:/^statut/, retour:/^retour/, date:/^date/, lat:/^latitude/, lon:/^longitude/, manuel:/^position manuelle/,
-  secteur:/^(secteur|activite|domaine|metier|categorie)/ };
+  statut:/^statut/, retour:/^retour/, date:/^date(?! du diag)/, lat:/^latitude/, lon:/^longitude/, manuel:/^position manuelle/,
+  secteur:/^(secteur|activite|domaine|metier|categorie)/, diag:/^diagnostic/, diagInterne:/^fiche interne/, diagDate:/^date du diag/ };
 // Lien normal du Sheets → CSV ; si Google refuse, on passe par l'export « gviz » (même contenu)
 function liensCSV(u){
   if (/\/spreadsheets\/d\/e\//.test(u)) return [/output=csv/.test(u) ? u : u.replace(/\/pub(html)?(\?|$)/, '/pub?output=csv&').replace(/&$/, '')];
