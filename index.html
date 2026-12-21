@@ -99,7 +99,7 @@ footer button,footer a{flex:1;display:flex;align-items:center;justify-content:ce
   <p class="demo" id="demo">Aperçu avec les données de l'export PDF : la carte lira le Google Sheets en direct une fois le script installé.</p>
   <div class="tools">
     <input id="q" type="search" placeholder="Rechercher un EHPAD, une rue, une commune…" autocomplete="off">
-    <div class="types" id="types" hidden></div>
+    <div class="types" id="types" role="group" aria-label="Afficher" hidden></div>
     <div class="chips" id="chips"></div>
     <div class="filt" id="filt"><span id="filtTxt"></span><button id="filtX">Tout afficher</button></div>
   </div>
@@ -129,6 +129,9 @@ footer button,footer a{flex:1;display:flex;align-items:center;justify-content:ce
 .badge b{display:grid;place-items:center;min-width:28px;height:28px;padding:0 8px;border-radius:99px;background:var(--navy);color:#fff;font:700 16px/1 'Barlow Condensed',Barlow,sans-serif;border:2px solid #fff;box-shadow:0 2px 6px rgba(19,36,46,.35);font-variant-numeric:tabular-nums}
 .badge span{display:none;margin-top:2px;font-size:11.5px;font-weight:800;white-space:nowrap;color:var(--ink);text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff}
 .z-name .badge span{display:block}
+.badge.or b{background:#F2B33D;color:#040828;border-color:#fff}
+.badge.or.decale div{transform:translate(-50%,-50%) translate(17px,15px)}
+.badge.or span{color:#7a5200}
 .leaflet-tooltip.lbl{display:none;background:rgba(255,255,255,.94);border:0;border-radius:6px;box-shadow:0 1px 4px rgba(19,36,46,.25);font-weight:600;font-size:12px;padding:2px 7px;color:var(--ink)}
 .leaflet-tooltip.lbl::before{display:none}
 .z-lbl .leaflet-tooltip.lbl{display:block}
@@ -170,12 +173,13 @@ footer button,footer a{flex:1;display:flex;align-items:center;justify-content:ce
   footer{padding:8px 12px 10px}
 }
 /* Entreprises (Sheets AlphaDiag) : pastilles dorées */
-.types{display:flex;flex-wrap:wrap;gap:6px}
-.type{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:600;padding:6px 12px;border-radius:10px;border:1px solid var(--line);background:transparent;cursor:pointer;min-height:36px;color:#fff}
-.type em{font-style:normal;color:var(--mut);font-variant-numeric:tabular-nums}
-.type.off{opacity:.42}.type.off b{text-decoration:line-through}
+.types{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;padding:3px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.04)}
+.type{display:inline-flex;align-items:center;justify-content:center;gap:7px;font-size:13px;font-weight:600;padding:7px 6px;border-radius:9px;border:0;background:transparent;cursor:pointer;min-height:38px;color:var(--mut);white-space:nowrap}
+.type em{font-style:normal;opacity:.75;font-variant-numeric:tabular-nums}
+.type[aria-pressed=true]{background:#fff;color:#040828}
+.type[aria-pressed=true] em{color:#040828}
 .type .g{width:11px;height:15px;flex:none}
-.type .p{width:13px;height:13px;flex:none;border-radius:50%;background:#F2B33D;box-shadow:0 0 0 2px #040828,0 0 0 3.5px rgba(255,255,255,.55)}
+.type .p{width:11px;height:15px;flex:none}
 .it.ent>i{background:#F2B33D;box-shadow:0 0 0 2.5px var(--c)}
 .tag.ent{background:#4a3708;color:#ffd47a}
 .past{background:none;border:0}
@@ -343,13 +347,15 @@ const communes = L.geoJSON(COMMUNES, {
   pane:'communes',
   style: f => { const n = countBy.get(f.properties.i) || 0; return { color:'#040828', weight:.6, opacity:.22, fillColor:'#3d6bff', fillOpacity: shade(n) }; },
   onEachFeature: (f, l) => {
-    l.bindTooltip(() => { const n = countBy.get(f.properties.i) || 0; return '<b>' + esc(f.properties.n) + '</b> — ' + (n ? n + ' EHPAD' : 'aucun EHPAD'); }, { sticky:true, className:'ctt', direction:'top', offset:[0, -8] });
-    l.on('click', () => { const n = countBy.get(f.properties.i) || 0; if (n) setCommune(f.properties.i); });
+    l.bindTooltip(() => { const n = countBy.get(f.properties.i) || 0, m = entBy.get(f.properties.i) || 0; return '<b>' + esc(f.properties.n) + '</b> — ' + [n ? n + ' EHPAD' : (m ? '' : 'aucun EHPAD'), m ? m + ' entreprise' + (m > 1 ? 's' : '') : ''].filter(Boolean).join(' · '); }, { sticky:true, className:'ctt', direction:'top', offset:[0, -8] });
+    l.on('click', () => { const n = (countBy.get(f.properties.i) || 0) + (entBy.get(f.properties.i) || 0); if (n) setCommune(f.properties.i); });
   },
 }).addTo(map);
 
 const markers = L.layerGroup();
-const entMarkers = L.layerGroup().addTo(map); // entreprises : visibles à tous les niveaux de zoom
+const entMarkers = L.layerGroup();  // épingles dorées des entreprises (de près)
+const entBadges = L.layerGroup();   // badges dorés par commune (de loin)
+let entBy = new Map();
 const badges = L.layerGroup();
 
 L.control.zoom({ position:'topright' }).addTo(map);
@@ -390,7 +396,8 @@ function onZoom(){
   const z = map.getZoom(), c = map.getContainer().classList;
   c.toggle('z-name', z >= 10); c.toggle('z-lbl', z >= 14);
   const pins = z >= 11;
-  if (pins) { map.addLayer(markers); map.removeLayer(badges); } else { map.removeLayer(markers); map.addLayer(badges); }
+  if (pins) { map.addLayer(markers); map.addLayer(entMarkers); map.removeLayer(badges); map.removeLayer(entBadges); }
+  else { map.removeLayer(markers); map.removeLayer(entMarkers); map.addLayer(badges); map.addLayer(entBadges); }
   map.getPane('communes').style.opacity = z < 12 ? 1 : z < 13.5 ? .4 : 0;
 }
 map.on('zoomend', onZoom); onZoom();
@@ -409,8 +416,13 @@ function pinIcon(e, isNew){
   return L.divIcon({ className:'pin' + (isNew ? ' new' : ''), html:svg, iconSize:[28, 38], iconAnchor:[14, 37], popupAnchor:[0, -34], tooltipAnchor:[12, -22] });
 }
 
+const OR = '#F2B33D';
 function pastIcon(e, isNew){
-  return L.divIcon({ className:'past' + (isNew ? ' new' : ''), html:'<div style="--c:' + e.st.c + '"><i></i></div>', iconSize:[0, 0], popupAnchor:[0, -12], tooltipAnchor:[12, 0] });
+  const w = e.prec.warn;
+  const svg = '<svg width="28" height="38" viewBox="0 0 28 38" aria-hidden="true"><path d="M14 36.5S26 23.4 26 14A12 12 0 0 0 2 14c0 9.4 12 22.5 12 22.5z" fill="' + OR + '" stroke="#040828" stroke-width="2"/>' +
+    '<circle cx="14" cy="14" r="5.4" fill="#fff"/><circle cx="14" cy="14" r="3.6" fill="' + e.st.c + '"/>' +
+    (w ? '<circle cx="23" cy="6" r="5.6" fill="#f5b400" stroke="#fff" stroke-width="1.6"/><path d="M23 3.2v3.6M23 8.4v.4" stroke="#13242e" stroke-width="1.8" stroke-linecap="round"/>' : '') + '</svg>';
+  return L.divIcon({ className:'pin' + (isNew ? ' new' : ''), html:svg, iconSize:[28, 38], iconAnchor:[14, 37], popupAnchor:[0, -34], tooltipAnchor:[12, -22] });
 }
 
 function prepare(rows, type = 'ehpad'){
@@ -463,8 +475,10 @@ function render(fresh){
   $('#types').hidden = !SOURCE_ENT;
   if (SOURCE_ENT) {
     const nb = t => DATA.filter(e => e.type === t).length;
-    $('#types').innerHTML = [['ehpad', 'EHPAD', '<svg class="g" viewBox="0 0 28 38"><path d="M14 36.5S26 23.4 26 14A12 12 0 0 0 2 14c0 9.4 12 22.5 12 22.5z" fill="#7b8a97" stroke="#fff" stroke-width="3"/></svg>'], ['ent', 'Entreprises', '<i class="p"></i>']]
-      .map(([t, l, ic]) => '<button class="type' + (F.types.has(t) ? '' : ' off') + '" data-type="' + t + '" aria-pressed="' + F.types.has(t) + '">' + ic + '<b>' + l + '</b> <em>' + nb(t) + '</em></button>').join('');
+    const choix = F.types.size === 2 ? 'tout' : [...F.types][0];
+    const goutte = c => '<svg class="' + (c === OR ? 'p' : 'g') + '" viewBox="0 0 28 38"><path d="M14 36.5S26 23.4 26 14A12 12 0 0 0 2 14c0 9.4 12 22.5 12 22.5z" fill="' + c + '" stroke="#fff" stroke-width="3"/></svg>';
+    $('#types').innerHTML = [['tout', 'Tout', '', DATA.length], ['ehpad', 'EHPAD', goutte('#7b8a97'), nb('ehpad')], ['ent', 'Entreprises', goutte(OR), nb('ent')]]
+      .map(([t, l, ic, n]) => '<button class="type" data-type="' + t + '" aria-pressed="' + (choix === t) + '">' + ic + '<b>' + l + '</b> <em>' + n + '</em></button>').join('');
   }
   $('#kWarn').classList.toggle('act', F.warn);
 
@@ -493,6 +507,17 @@ function render(fresh){
     const b = L.marker([a[0] / a[2], a[1] / a[2]], { icon: L.divIcon({ className:'badge', iconSize:[0, 0], html:'<div><b>' + n + '</b><span>' + esc(c.n) + '</span></div>' }), keyboard:false, zIndexOffset:1000 });
     b.on('click', () => setCommune(c.i));
     badges.addLayer(b);
+  });
+  // Badges dorés des entreprises (décalés quand la commune a aussi un badge EHPAD)
+  entBy = new Map(); entBadges.clearLayers();
+  const entAvg = new Map();
+  vis.forEach(e => { if (!e.insee || e.type !== 'ent' || e.lat === null) return; entBy.set(e.insee, (entBy.get(e.insee) || 0) + 1); const a = entAvg.get(e.insee) || [0, 0, 0]; a[0] += e.lat; a[1] += e.lon; a[2]++; entAvg.set(e.insee, a); });
+  COM.forEach(c => {
+    const n = entBy.get(c.i), a = entAvg.get(c.i); if (!n || !a) return;
+    const decale = countBy.has(c.i);
+    const b = L.marker(decale ? [avg.get(c.i)[0] / avg.get(c.i)[2], avg.get(c.i)[1] / avg.get(c.i)[2]] : [a[0] / a[2], a[1] / a[2]], { icon: L.divIcon({ className:'badge or' + (decale ? ' decale' : ''), iconSize:[0, 0], html:'<div><b>' + n + '</b><span>' + (decale ? '' : esc(c.n)) + '</span></div>' }), keyboard:false, zIndexOffset:1100, title: n + ' entreprise' + (n > 1 ? 's' : '') + ' — ' + c.n });
+    b.on('click', () => setCommune(c.i));
+    entBadges.addLayer(b);
   });
 
   // Épingles
@@ -796,7 +821,7 @@ $('#kWarn').addEventListener('click', () => { F.warn = !F.warn; render(); });
 $('#types').addEventListener('click', ev => {
   const b = ev.target.closest('.type'); if (!b) return;
   const t = b.dataset.type;
-  if (F.types.has(t)) { if (F.types.size > 1) F.types.delete(t); } else F.types.add(t);
+  F.types = new Set(t === 'tout' ? ['ehpad', 'ent'] : [t]);
   render();
 });
 if (SOURCE_ENT) { document.querySelector('h1').textContent = 'Prospection du Var'; $('#q').placeholder = 'Rechercher un EHPAD, une entreprise, une rue…'; }
