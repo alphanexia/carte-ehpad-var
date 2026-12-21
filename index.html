@@ -96,7 +96,7 @@ footer{flex-wrap:wrap}
 .demo{margin:0 16px 4px;font-size:12px;color:#ffe08a;background:rgba(245,180,0,.12);border-radius:8px;padding:7px 10px;display:none}
 .demo.show{display:block}
 </style>
-<aside id="panel" aria-label="Liste des EHPAD">
+<aside id="panel" aria-label="Liste des lieux">
   <button class="grab" id="grab" aria-label="Agrandir ou réduire la liste"></button>
   <div class="brand"><img src="icones/logo-blanc.png" alt="" onerror="this.remove()"><b>Alpha Nexia</b><div class="live load" id="live" role="status"><i></i><span id="liveTxt">Chargement…</span></div></div>
   <header>
@@ -112,6 +112,7 @@ footer{flex-wrap:wrap}
   <p class="demo" id="demo">Aperçu avec les données de l'export PDF : la carte lira le Google Sheets en direct une fois le script installé.</p>
   <div class="tools">
     <input id="q" type="search" placeholder="Rechercher un EHPAD, une rue, une commune…" autocomplete="off">
+    <div class="villes"><select id="ville" aria-label="Choisir une ville"><option value="">Toutes les villes</option></select></div>
     <div class="types" id="types" role="group" aria-label="Afficher" hidden></div>
     <div class="chips" id="chips"></div>
     <div class="chips sects" id="sects" hidden></div>
@@ -225,9 +226,191 @@ footer{flex-wrap:wrap}
 .pop .gpsch .apps a{display:flex;align-items:center;justify-content:center;min-height:44px;padding:4px 6px;border-radius:9px;background:#fff;border:1px solid var(--line);font-size:13px;font-weight:700;color:var(--ink);text-decoration:none;text-align:center;line-height:1.2}
 .pop .gpsch .apps a:hover,.pop .gpsch .apps a.on{border-color:var(--ink)}
 .pop .gpsch small{display:block;margin-top:7px;font-size:11.5px;color:var(--mut);overflow-wrap:anywhere}
+/* ================= Thème moderne : nuit violette Alpha Nexia, panneau flottant ================= */
+:root{--violet:#7C3AED;--violet2:#5b21b6;--or:#F2B33D;--nuit:#0b0a2e;--verre:rgba(255,255,255,.06);--trait:rgba(255,255,255,.09)}
+body{background:#e8ebf3}
+#panel{--bg:#0d0b35;--card:rgba(255,255,255,.07);--line:rgba(255,255,255,.09);--mut:#aaa6d6;
+  background:radial-gradient(140% 60% at 0% 0%,rgba(124,58,237,.38),transparent 60%),linear-gradient(170deg,#1a1152 0%,#0e0b3a 45%,#090a2b 100%)}
+@media (min-width:761px){
+  #map{left:0}
+  #panel{top:14px;left:14px;bottom:14px;width:392px;border-radius:24px;border:1px solid rgba(255,255,255,.08);
+    box-shadow:0 30px 70px rgba(9,10,43,.38),inset 0 1px 0 rgba(255,255,255,.07)}
+  #toast{left:calc(50% + 203px)}
+  .leaflet-top.leaflet-right{top:6px;right:6px}
+}
+/* En-tête */
+.brand{padding:18px 18px 0}
+.brand img{height:30px}
+.brand b{font-size:13px;letter-spacing:.2em;font-weight:600}
+.live{background:rgba(255,255,255,.05);border-color:var(--trait)}
+header{padding:12px 18px 14px}
+h1{font-size:28px;background:linear-gradient(92deg,#fff 30%,#d9ccff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:#b9b4e6}
+/* Chiffres clés en cartes */
+.kpis{gap:8px;background:none;border:0;padding:0 16px 4px}
+.kpi{background:var(--verre);border:1px solid var(--trait);border-radius:14px;padding:9px 10px}
+.kpi b{font-size:26px}
+button.kpi:hover{background:rgba(255,255,255,.1)}
+.kpi.act{background:rgba(242,179,61,.16);border-color:rgba(242,179,61,.55)}
+/* Recherche, filtres */
+.tools{padding:12px 16px 6px}
+input[type=search]{min-height:46px;border-radius:14px;padding-left:42px;background:rgba(255,255,255,.07) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23aaa6d6' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") no-repeat 14px 50%/18px;border:1px solid rgba(255,255,255,.1);transition:border-color .2s,box-shadow .2s}
+input[type=search]:focus{outline:none;border-color:rgba(167,139,250,.85);box-shadow:0 0 0 4px rgba(124,58,237,.28)}
+.types{border-radius:14px;background:rgba(255,255,255,.05);border-color:var(--trait)}
+.type{border-radius:11px;transition:background .2s,color .2s}
+.type:hover{color:#fff}
+.type[aria-pressed=true]{box-shadow:0 4px 14px rgba(0,0,0,.3)}
+.chip{background:rgba(255,255,255,.04);border-color:var(--trait);transition:background .15s,border-color .15s}
+.chip:hover{background:rgba(255,255,255,.1)}
+.chip.on{box-shadow:0 4px 14px rgba(0,0,0,.25)}
+.sects .lib{font-weight:700;letter-spacing:.08em;text-transform:uppercase;font-size:11px;color:var(--or)}
+.filt{border-radius:12px;background:rgba(124,58,237,.22)}
+/* Liste */
+.list{padding:2px 10px 18px}
+.gh{background:#100d3d;border-radius:10px;padding:12px 8px 6px}
+.gh em{background:rgba(255,255,255,.14);color:#fff}
+.it{border-radius:12px;padding:9px 10px;transition:background .15s,transform .15s}
+.it:hover{background:rgba(255,255,255,.07)}
+.it.sel{background:rgba(124,58,237,.28);box-shadow:inset 3px 0 0 var(--or)}
+.tag{border-radius:99px;padding:0 7px}
+.tag.diag{background:rgba(124,58,237,.38);color:#e6ddff}
+.tag.diag.ok{background:rgba(23,128,63,.42);color:#c9f6da}
+/* Pied du panneau */
+footer{border-top:1px solid var(--trait);gap:8px}
+footer button,footer a{border-radius:13px}
+#refresh{background:linear-gradient(135deg,#8b5cf6,#6d28d9);color:#fff;box-shadow:0 8px 22px rgba(124,58,237,.38)}
+#sheetLink{background:rgba(255,255,255,.05)}
+/* Carte : fond adouci, commandes en verre */
+.fond-doux{filter:saturate(.55) contrast(.97) brightness(1.04)}
+.leaflet-bar,.leaflet-control-layers{border-radius:14px!important;background:rgba(255,255,255,.94)!important;box-shadow:0 10px 28px rgba(9,10,43,.18)!important;backdrop-filter:blur(10px)}
+.leaflet-bar a{width:40px!important;height:40px!important;line-height:40px!important;border-bottom-color:#eceef5!important;background:transparent!important}
+.leaflet-bar a:hover{background:#f2f0fb!important}
+.badge b{background:linear-gradient(160deg,#2e1f7a,#0b0a2e);box-shadow:0 6px 14px rgba(9,10,43,.35)}
+.badge.or b{background:linear-gradient(160deg,#ffd98a,#F2B33D)}
+.badge span{font-weight:700;letter-spacing:.01em}
+/* Noms des régions et départements */
+.zone{background:none;border:0;pointer-events:none}
+.zone span{display:none;transform:translate(-50%,-50%);white-space:nowrap;text-align:center;font-weight:800;text-transform:uppercase;color:rgba(36,21,107,.62);text-shadow:0 0 3px #fff,0 0 6px #fff}
+.zone.reg span{font-size:13px;letter-spacing:.16em}
+.zone.dep span{font-size:11.5px;letter-spacing:.12em;color:rgba(59,47,143,.6)}
+.zone.dep small{display:block;font-size:10px;letter-spacing:.06em;opacity:.8}
+.z-reg .zone.reg span,.z-dep .zone.dep span{display:block}
+/* Fiches (popups) */
+.leaflet-popup-content-wrapper{border-radius:22px;box-shadow:0 24px 60px rgba(9,10,43,.3)}
+.leaflet-popup-content{margin:18px 18px 16px}
+.leaflet-container a.leaflet-popup-close-button{top:10px;right:10px;width:30px;height:30px;border-radius:50%;background:#f1f0f8;color:#5d6587;font:18px/30px Barlow,sans-serif;text-align:center}
+.leaflet-container a.leaflet-popup-close-button:hover{background:#e6e3f5;color:#0b0a2e}
+.pop h3{font-size:19px;padding-right:26px}
+.pop .acts a,.pop .acts button{font:inherit;font-size:12.5px;font-weight:600;border-radius:11px;padding:8px 11px;background:#f4f3fa;border:1px solid transparent;color:var(--ink);text-decoration:none;cursor:pointer}
+.pop .acts a:hover,.pop .acts button:hover{border-color:#d6d2ee}
+.pop .acts button.diag{background:linear-gradient(135deg,#8b5cf6,#6d28d9);color:#fff;border:0;box-shadow:0 8px 18px rgba(124,58,237,.32)}
+.pop .gpsgo{border-radius:13px;background:linear-gradient(135deg,#221a6b,#0b0a2e)}
+.pop .gpsalt{border-radius:13px}
+.pop .res a,.pop .res span{background:#f7f6fc}
+/* Bloc « Diagnostic » de la fiche */
+.pop .adres{display:block;margin-top:12px;padding:11px 12px;border-radius:14px;font-size:12.5px}
+.pop .adres b{display:block;font-size:13.5px;margin-bottom:2px}
+.pop .adres.en{background:#f1ecff;color:#3b1d8f}
+.pop .adres.ok{background:#ebf8f0;color:#145c34}
+.pop .adres.err{background:#fdecec;color:#8a1f1f}
+.pop .adbarre{display:block;height:6px;border-radius:9px;background:rgba(91,33,182,.15);margin-top:8px;overflow:hidden}
+.pop .adbarre i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#8b5cf6,#F2B33D);transition:width .8s}
+.pop .adliens{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.pop .adliens a{flex:1;text-align:center;font-weight:700;text-decoration:none;border-radius:11px;padding:8px 10px;background:#fff;color:#145c34;border:1px solid #cfe9da;white-space:nowrap}
+.pop .adliens a.p{background:#17803f;color:#fff;border-color:#17803f}
+/* Message */
+#toast{border-radius:16px;background:rgba(13,11,53,.94);border:1px solid rgba(255,255,255,.1);backdrop-filter:blur(10px);box-shadow:0 18px 44px rgba(9,10,43,.35)}
+/* Fenêtre AlphaDiag */
+.admodal{position:fixed;inset:0;z-index:4000;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(9,10,43,.5);backdrop-filter:blur(5px);opacity:0;visibility:hidden;transition:opacity .2s,visibility .2s}
+.admodal.ouvert{opacity:1;visibility:visible}
+.adcard{width:min(500px,100%);max-height:calc(100dvh - 32px);overflow:auto;margin:0;color:#fff;border:1px solid rgba(255,255,255,.1);border-radius:24px;padding:18px 20px 20px;
+  background:radial-gradient(120% 70% at 0% 0%,rgba(124,58,237,.42),transparent 60%),linear-gradient(170deg,#1d1257,#0b0a2e 72%);box-shadow:0 30px 80px rgba(0,0,0,.45);transform:translateY(14px) scale(.98);transition:transform .25s}
+.admodal.ouvert .adcard{transform:none}
+.adhead{display:flex;align-items:center;justify-content:space-between}
+.adlogo{font-size:11px;font-weight:800;letter-spacing:.18em;color:var(--or);border:1px solid rgba(242,179,61,.5);border-radius:99px;padding:4px 11px}
+.adclose{width:36px;height:36px;border-radius:50%;border:0;background:rgba(255,255,255,.09);color:#fff;cursor:pointer;font-size:15px}
+.adclose:hover{background:rgba(255,255,255,.16)}
+.adcard h2{margin:14px 0 4px;font-size:22px;line-height:1.2;font-weight:800}
+.adsub{margin:0 0 12px;color:#bdb8e8;font-size:13px}
+.adl{display:grid;grid-template-columns:84px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid rgba(255,255,255,.08);font-size:13.5px}
+.adk{color:#bdb8e8;font-weight:600}
+.adv{overflow-wrap:anywhere}
+.adv a{color:#fff;font-weight:600;text-decoration:none}.adv a:hover{text-decoration:underline}
+.adv em{color:#8f8ac3;font-style:normal;font-size:12.5px}
+.adl.err .adv{color:#ffb8b8}
+.adx{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:#bdb8e8;cursor:pointer;white-space:nowrap}
+.adx input{accent-color:#F2B33D;width:17px;height:17px;margin:0}
+.adsheet{font-size:12.5px;color:#bdb8e8;margin:8px 0 0}.adsheet a{color:#ddd2ff}
+.admdp{margin-top:14px;display:grid;gap:6px}.admdp[hidden]{display:none}
+.admdp label{font-size:13px;font-weight:700}
+.admdp input{font:inherit;font-size:16px;padding:12px 13px;border-radius:13px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.07);color:#fff}
+.admdp input:focus{outline:none;border-color:rgba(167,139,250,.9);box-shadow:0 0 0 4px rgba(124,58,237,.3)}
+.adco{font-size:12.5px;color:#bdb8e8;margin:12px 0 0}.adco[hidden]{display:none}
+.adco button{border:0;background:none;color:#ddd2ff;text-decoration:underline;cursor:pointer;font:inherit;padding:0}
+.aderr{margin:10px 0 0;color:#ffb8b8;font-size:13px}.aderr:empty{display:none}
+.adgo{margin-top:14px;width:100%;min-height:52px;border:0;border-radius:15px;font:inherit;font-weight:800;font-size:16px;color:#fff;background:linear-gradient(135deg,#8b5cf6,#6d28d9);box-shadow:0 12px 28px rgba(124,58,237,.42);cursor:pointer;transition:transform .15s,box-shadow .15s}
+.adgo:hover:not([disabled]){transform:translateY(-1px);box-shadow:0 16px 34px rgba(124,58,237,.5)}
+.adgo[disabled]{opacity:.6;cursor:default}
+.adnote{margin:10px 0 0;font-size:12px;color:#8f8ac3;text-align:center}
+/* Téléphone */
+@media (max-width:760px){
+  #panel{border-radius:24px 24px 0 0;box-shadow:0 -14px 40px rgba(9,10,43,.32)}
+  #map{bottom:150px}
+  .kpis{padding:0 12px 4px;gap:6px}
+  .kpi{padding:6px 8px;border-radius:12px}.kpi b{font-size:21px}
+  h1{font-size:21px}
+  .admodal{align-items:flex-end;padding:0}
+  .adcard{width:100%;border-radius:24px 24px 0 0;max-height:92dvh;padding-bottom:calc(20px + env(safe-area-inset-bottom))}
+  .adl{grid-template-columns:72px minmax(0,1fr);row-gap:4px}
+  .adl .adx{grid-column:2}
+}
+/* Retouches : la croix de la fiche ne cache plus les étiquettes ; message en bas sur ordinateur */
+.pop::before{content:"";float:right;width:30px;height:24px}
+.pop h3{padding-right:0}
+.pop .ent{white-space:normal;line-height:1.35}
+@media (min-width:761px){
+  #toast{top:auto;bottom:24px;transform:translate(-50%,180px)}
+  #toast.show{transform:translate(-50%,0)}
+}
+/* Choix de la ville */
+.villes select{width:100%;min-height:44px;border-radius:14px;border:1px solid rgba(255,255,255,.1);color:#fff;font:inherit;font-size:15px;padding:0 40px 0 42px;appearance:none;-webkit-appearance:none;cursor:pointer;
+  background:rgba(255,255,255,.07) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23aaa6d6' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z'/%3E%3Ccircle cx='12' cy='9.5' r='2.4'/%3E%3C/svg%3E") no-repeat 14px 50%/18px}
+.villes{position:relative}
+.villes::after{content:"";position:absolute;right:16px;top:50%;width:8px;height:8px;border:solid #aaa6d6;border-width:0 2px 2px 0;transform:translateY(-70%) rotate(45deg);pointer-events:none}
+.villes select:focus{outline:none;border-color:rgba(167,139,250,.85);box-shadow:0 0 0 4px rgba(124,58,237,.28)}
+.villes select.on{border-color:rgba(242,179,61,.6);background-color:rgba(242,179,61,.12)}
+.villes option{color:#040828;background:#fff}
+/* Filtres compacts : statuts et secteurs sur une ligne qui défile (plus de place pour la liste) */
+.chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px;mask-image:linear-gradient(90deg,#000 88%,transparent);-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent)}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none}
+.sects{margin-top:0;padding-top:0;border-top:0;align-items:center}
+.sects .lib{flex:none;position:sticky;left:0;z-index:1;background:#140f45;padding:4px 8px 4px 0}
+.tools{gap:8px}
+@media (min-width:761px) and (max-height:860px){
+  header{padding:8px 18px 10px}
+  h1{font-size:24px}
+  .sub{display:none}
+  .kpi{padding:6px 9px}.kpi b{font-size:22px}
+}
 </style>
-<main id="map" aria-label="Carte des EHPAD du Var"></main>
+<main id="map" aria-label="Carte de prospection"></main>
 <div id="toast" role="status"></div>
+<div class="admodal" id="adModal" aria-hidden="true">
+  <form class="adcard" id="adForm" role="dialog" aria-modal="true" aria-labelledby="adTitre" novalidate>
+    <div class="adhead"><span class="adlogo">ALPHADIAG</span><button type="button" class="adclose" id="adFermer" aria-label="Fermer">✕</button></div>
+    <h2 id="adTitre">Diagnostic de <span id="adNom"></span></h2>
+    <p class="adsub">Ce qui part à n8n. Case cochée : le compte n'existe pas, il ne sera pas cherché.</p>
+    <div class="adlignes" id="adLignes"></div>
+    <p class="adsheet" id="adSheet"></p>
+    <div class="admdp" id="adMdpBloc"><label for="adMdpIn">Mot de passe AlphaDiag</label><input id="adMdpIn" type="password" autocomplete="current-password"></div>
+    <p class="adco" id="adCo" hidden>Connecté à AlphaDiag sur cet appareil · <button type="button" id="adOubli">changer de mot de passe</button></p>
+    <p class="aderr" id="adErr" role="alert"></p>
+    <button class="adgo" id="adGo" type="submit">Lancer le diagnostic</button>
+    <p class="adnote">3 à 5 minutes. Tu peux fermer cette fenêtre : le lien du Google Doc s'affichera dans la fiche de l'entreprise.</p>
+  </form>
+</div>
+
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
@@ -250,8 +433,8 @@ const CONFIG = {
   SOURCE_ENTREPRISES: 'https://docs.google.com/spreadsheets/d/15q7aenF5s5btTFuQWgAh8dfnwayBscsljgznBMwL6yY/edit?gid=696164252#gid=696164252',
   // Lien du Google Sheets Entreprises (liens « Ligne X du Sheets » des entreprises).
   SHEET_ENTREPRISES_URL: 'https://docs.google.com/spreadsheets/d/15q7aenF5s5btTFuQWgAh8dfnwayBscsljgznBMwL6yY/edit?gid=696164252#gid=696164252',
-  // Page AlphaDiag (bouton « Lancer un diagnostic » d'une entreprise).
-  ALPHADIAG_URL: 'https://alphanexia.fr/alphadiag/',
+  // AlphaDiag intégré : adresse des webhooks n8n (bouton « Lancer un diagnostic » d'une entreprise).
+  N8N_DIAG: 'https://n8n.srv1181147.hstgr.cloud/webhook/alphadiag',
 };
 /* ===================================================================== */
 
@@ -357,9 +540,9 @@ const wmts = (layer, fmt, style, o = {}) => L.tileLayer(
   'https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=' + layer + '&STYLE=' + encodeURIComponent(style) +
   '&TILEMATRIXSET=PM&FORMAT=' + fmt + '&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}',
   Object.assign({ attribution:'© <a href="https://www.ign.fr/" target="_blank" rel="noopener">IGN</a> Géoplateforme', maxNativeZoom:19, maxZoom:20 }, o));
-const plan = wmts('GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2', 'image/png', 'normal');
+const plan = wmts('GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2', 'image/png', 'normal', { className:'fond-doux' });
 const ortho = wmts('ORTHOIMAGERY.ORTHOPHOTOS', 'image/jpeg', 'normal');
-const osm = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxNativeZoom:19, maxZoom:20, attribution:'© OpenStreetMap' });
+const osm = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxNativeZoom:19, maxZoom:20, attribution:'© OpenStreetMap', className:'fond-doux' });
 plan.addTo(map);
 let tileErr = 0;
 plan.on('tileerror', () => { if (++tileErr === 12 && map.hasLayer(plan)) { map.removeLayer(plan); osm.addTo(map); } });
@@ -367,7 +550,21 @@ plan.on('tileerror', () => { if (++tileErr === 12 && map.hasLayer(plan)) { map.r
 // Var : simple contour
 const varRings = polysOf(VAR).map(p => p[0].map(([x, y]) => [y, x]));
 const varBounds = L.latLngBounds(varRings.flat());
-const outline = L.polygon(varRings, { pane:'outline', color:'#040828', weight:2.5, opacity:.75, fill:false, interactive:false }).addTo(map);
+const outline = L.polygon(varRings, { pane:'outline', color:'#040828', weight:2.5, opacity:.75, fill:false, interactive:false });
+/* ---------- Contours des régions et des départements, avec leur nom selon le zoom ---------- */
+const regions = L.layerGroup(), departements = L.layerGroup();
+fetch('contours.json').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(c => {
+  L.geoJSON(c.departements, { pane:'outline', interactive:false, style:{ color:'#3b2f8f', weight:1.1, opacity:.55, fill:false } }).addTo(departements);
+  L.geoJSON(c.regions, { pane:'outline', interactive:false, style:{ color:'#24156b', weight:2.6, opacity:.6, fill:false } }).addTo(regions);
+  const etiquette = (f, cls) => L.marker(f.properties.l, { pane:'outline', interactive:false, keyboard:false,
+    icon: L.divIcon({ className:'zone ' + cls, iconSize:[0, 0], html:'<span>' + esc(f.properties.n) + (cls === 'dep' ? '<small>' + esc(f.properties.c) + '</small>' : '') + '</span>' }) });
+  c.departements.features.forEach(f => etiquette(f, 'dep').addTo(departements));
+  c.regions.features.forEach(f => etiquette(f, 'reg').addTo(regions));
+}).catch(() => outline.addTo(map));   // secours : l'ancien contour du Var
+departements.addTo(map); regions.addTo(map);
+function zonesZoom(){ const z = map.getZoom(), c = map.getContainer().classList; c.toggle('z-reg', z < 8.5); c.toggle('z-dep', z >= 7.5 && z < 12); }
+map.on("zoomend", zonesZoom); map.whenReady(zonesZoom);
+
 
 // Communes teintées selon le nombre d'EHPAD
 let countBy = new Map();
@@ -397,7 +594,7 @@ const Home = L.Control.extend({ options:{ position:'topright' }, onAdd(){
 new Home().addTo(map);
 L.control.layers(
   { 'Plan IGN':plan, 'Photo aérienne':ortho, 'OpenStreetMap':osm },
-  { 'Nombre par commune':communes, 'Contour du Var':outline },
+  { 'Nombre par commune':communes, 'Régions':regions, 'Départements':departements },
   { position:'topright', collapsed:true }).addTo(map);
 L.control.scale({ imperial:false, position:'bottomright' }).addTo(map);
 const meLayer = L.layerGroup().addTo(map);
@@ -418,8 +615,24 @@ map.on('locationfound', e => {
 map.on('locationerror', () => { loc._a.classList.remove('busy'); toast('Position indisponible : autorisez la localisation dans le navigateur.'); });
 
 const isMobile = () => matchMedia('(max-width:760px)').matches;
-function fitVar(){ map.fitBounds(varBounds, { padding: isMobile() ? [10, 10] : [24, 24] }); }
+const PANEL_D = 406;   // bord droit du panneau flottant (ordinateur)
+const cadrage = p => isMobile() ? { padding:[p, p] } : { paddingTopLeft:[PANEL_D + p, p], paddingBottomRight:[p, p] };
+function versPoint(ll, z, o = {}){
+  ll = L.latLng(ll);
+  if (isMobile()) return map.flyTo(ll, z, o);
+  return map.flyTo(map.unproject(map.project(ll, z).subtract([PANEL_D / 2, 0]), z), z, o);
+}
+// Le Var, plus les lieux tout proches (Marseille, Nice…) pour qu'aucun ne reste hors cadre ou sous le panneau
+function zoneProspection(){
+  const proche = varBounds.pad(.6), z = L.latLngBounds(varBounds.getSouthWest(), varBounds.getNorthEast());
+  let lieux = []; try { lieux = DATA; } catch (err) { /* pas encore chargés */ }
+  lieux.forEach(e => { if (e.lat !== null && proche.contains([e.lat, e.lon])) z.extend([e.lat, e.lon]); });
+  return z;
+}
+function fitVar(){ map.fitBounds(zoneProspection(), cadrage(isMobile() ? 10 : 24)); }
 fitVar();
+const vueDepart = { c: map.getCenter(), z: map.getZoom() };
+let premierCadrage = false;
 
 function onZoom(){
   const z = map.getZoom(), c = map.getContainer().classList;
@@ -524,9 +737,9 @@ function render(fresh){
     '<button class="chip' + (F.st.has(s.key) ? ' on' : '') + '" data-st="' + esc(s.key) + '" style="--c:' + s.c + '"><i></i>' + esc(s.label) + ' <em>' + s.n + '</em></button>').join('');
 
   // Pastilles de secteur (entreprises seules)
-  const entSeul = F.types.size === 1 && F.types.has('ent');
+  const entSeul = F.types.has('ent');
   const sc = new Map();
-  if (entSeul) base.forEach(e => (e.sects.length ? e.sects : [{ k:'~', l:'Sans secteur' }]).forEach(s => { const x = sc.get(s.k) || { k:s.k, l:s.l, n:0 }; x.n++; sc.set(s.k, x); }));
+  if (entSeul) base.forEach(e => e.type === 'ent' && (e.sects.length ? e.sects : [{ k:'~', l:'Sans secteur' }]).forEach(s => { const x = sc.get(s.k) || { k:s.k, l:s.l, n:0 }; x.n++; sc.set(s.k, x); }));
   F.sect.forEach(k => { if (!sc.has(k)) F.sect.delete(k); });
   const avecSecteur = [...sc.keys()].some(k => k !== '~');
   $('#sects').hidden = !(entSeul && avecSecteur);
@@ -575,7 +788,7 @@ function render(fresh){
     if (!m) {
       m = L.marker([e.lat, e.lon], { title:e.nom, riseOnHover:true });
       m.bindTooltip(esc(e.nom), { permanent:true, direction:'right', className:'lbl' });
-      m.bindPopup('', { maxWidth:330, minWidth:260, autoPanPaddingTopLeft:[20, 20], autoPanPaddingBottomRight:[20, 20] });
+      m.bindPopup('', { maxWidth:330, minWidth:260, autoPanPaddingTopLeft:[isMobile() ? 20 : PANEL_D + 20, 20], autoPanPaddingBottomRight:[20, 20] });
       // Sur téléphone, la fiche est un peu plus étroite et se tient à gauche des boutons de la carte
       if (isMobile()) Object.assign(m.getPopup().options, { maxWidth:Math.min(330, innerWidth - 100), minWidth:Math.min(260, innerWidth - 100), autoPanPaddingBottomRight:[52, 20], autoPanPaddingTopLeft:[10, 20] });
       m.on('popupopen', () => { gpsOuvert = null; m.setPopupContent(m._e.type === 'ent' ? popupEnt(m._e) : popup(m._e)); onOpen(m._e, m); });
@@ -594,14 +807,221 @@ function render(fresh){
   vis.forEach(e => { const g = groups.get(e.grp) || { id:e.grp, name: e.grp === '~none' ? 'Pas encore localisés' : e.grp === '~out' ? 'Hors Var' : e.commune, items:[] }; g.items.push(e); groups.set(e.grp, g); });
   const order = g => g.id.startsWith('~') ? 1 : 0;
   const gl = [...groups.values()].sort((a, b) => order(a) - order(b) || b.items.length - a.items.length || a.name.localeCompare(b.name, 'fr'));
+  // Menu des villes : celles qui ont des lieux pour le type affiché
+  const vil = new Map();
+  DATA.forEach(e => { if (!F.types.has(e.type) || e.lat === null || e.grp.startsWith('~')) return; const v = vil.get(e.grp) || { id:e.grp, n:e.commune, k:0 }; v.k++; vil.set(e.grp, v); });
+  const villes = [...vil.values()].sort((a, b) => a.n.localeCompare(b.n, 'fr'));
+  $('#ville').innerHTML = '<option value="">Toutes les villes (' + villes.length + ')</option>' + villes.map(v => '<option value="' + esc(v.id) + '"' + (v.id === F.com ? ' selected' : '') + '>' + esc(v.n) + ' · ' + v.k + '</option>').join('');
+  $('#ville').classList.toggle('on', !!F.com);
   $('#list').innerHTML = gl.length ? gl.map(g =>
     '<div class="grp"><button class="gh' + (g.id.startsWith('~') ? ' muted' : '') + '" data-g="' + esc(g.id) + '"><span>' + esc(g.name) + '</span><em>' + g.items.length + '</em></button>' +
     g.items.sort((a, b) => a.nom.localeCompare(b.nom, 'fr')).map(e =>
       '<button class="it' + (e.type === 'ent' ? ' ent' : '') + (freshK.has(e.key) ? ' new' : '') + '" data-k="' + esc(e.key) + '" style="--c:' + e.st.c + '"><i></i><span><b>' + esc(e.nom) +
-      (e.type === 'ent' && (e.secteur || F.types.size === 2) ? '<span class="tag ent">' + esc(e.secteur || 'entreprise') + '</span>' : '') +
+      (e.type === 'ent' && (e.secteur || F.types.size === 2) ? '<span class="tag ent">' + esc(e.secteur || 'entreprise') + '</span>' : '') + adTag(e) +
       (e.dup.length ? '<span class="tag">doublon ×' + (e.dup.length + 1) + '</span>' : '') + '</b><small>' + esc(e.adresse || 'Adresse manquante') + '</small></span>' +
       '<em title="' + esc(e.prec.txt) + '">' + esc(e.prec.txt.split(' ')[0]) + '</em></button>').join('') + '</div>').join('')
     : '<p class="empty">Aucun lieu ne correspond à ces filtres.<br><button class="type" id="toutVoir" aria-pressed="true" style="margin-top:10px;display:inline-flex;padding:7px 14px">Tout réafficher</button></p>';
+}
+
+/* ---------- AlphaDiag intégré : diagnostic lancé depuis la fiche d'une entreprise ----------
+   Les infos viennent du Sheets (case vide = n'existe pas, sauf le SIREN que n8n retrouve).
+   n8n répond tout de suite avec un numéro, puis la carte demande régulièrement si c'est fini.
+   Le lien du Google Doc s'affiche dans la fiche de l'entreprise (mémorisé sur cet appareil). */
+const AD = String(qs.get('n8n') || CONFIG.N8N_DIAG || '').replace(/\/+$/, '');
+const AD_CH = [['siren', 'SIREN'], ['site', 'Site web'], ['facebook', 'Facebook'], ['instagram', 'Instagram'], ['tiktok', 'TikTok'], ['youtube', 'YouTube']];
+const AD_DOM = { facebook: /facebook\.com|fb\.com/i, instagram: /instagram\.com/i, tiktok: /tiktok\.com/i, youtube: /youtube\.com|youtu\.be/i };
+const AD_NOMS = { facebook: 'Facebook', instagram: 'Instagram', tiktok: 'TikTok', youtube: 'YouTube' };
+const AD_ETAPES = [[0, 'Lecture du site et des mentions légales'], [25, 'Identification officielle (SIREN)'], [50, 'Recherche des comptes sur Google'],
+  [80, 'Lecture des réseaux sociaux'], [110, 'Recherche : presse, avis, concurrents'], [175, 'Rédaction du diagnostic'],
+  [235, 'Graphiques et mise en page'], [275, 'Création du Google Doc']];
+let DIAGS = store.get('ad:diags') || {};
+let adMdp = store.get('ad:mdp') || '';
+let adCourant = null;
+const adMinut = new Map();
+const adCle = e => norm(e.nom);
+const diagDe = e => DIAGS[adCle(e)];
+const adSauver = () => store.set('ad:diags', DIAGS);
+class AdErreur extends Error { constructor(code, message){ super(message); this.code = code; } }
+
+async function adApi(chemin, params, post){
+  const url = AD + '/' + chemin + (post ? '' : '?' + new URLSearchParams({ ...params, t: Date.now() }));
+  const ctrl = new AbortController(), t = setTimeout(() => ctrl.abort(), 30000);
+  let r;
+  try {
+    r = await fetch(url, post ? { method:'POST', body:new URLSearchParams(params), signal:ctrl.signal, cache:'no-store' } : { signal:ctrl.signal, cache:'no-store' });
+  } catch (err) {
+    throw new AdErreur('reseau', err.name === 'AbortError' ? 'n8n ne répond pas (délai dépassé). Réessaie dans un instant.' : 'Impossible de joindre n8n : vérifie la connexion, et que le workflow AlphaDiag est activé.');
+  } finally { clearTimeout(t); }
+  let d = null;
+  try { d = await r.json(); } catch (err) { /* réponse vide */ }
+  if (r.status === 404) throw new AdErreur('inactif', "Le workflow AlphaDiag n'est pas activé dans n8n.");
+  if (!r.ok || !d) throw new AdErreur('serveur', 'n8n a renvoyé une erreur (' + r.status + '). Réessaie dans un instant.');
+  if (d.ok === false) throw new AdErreur(d.erreur || 'refus', d.message || 'Demande refusée.');
+  return d;
+}
+
+// Ce qui part à n8n pour une entreprise, ligne par ligne
+function adValeurs(e){
+  const R = Object.fromEntries(RESEAUX.map(([k, , u]) => [k, u]));
+  return AD_CH.map(([k, l]) => {
+    const v = String(e[k] || '').replace(/[\s\u00a0]+/g, ' ').trim();
+    const abs = ABSENT.test(v) || (!v && k !== 'siren');
+    let url = '', err = '';
+    if (v && !abs) {
+      if (k === 'siren') {
+        url = v.replace(/\D/g, '');
+        if (url.length !== 9 && url.length !== 14) err = 'SIREN à vérifier : 9 chiffres attendus.';
+      } else {
+        const autre = Object.keys(AD_DOM).find(r => r !== k && AD_DOM[r].test(v));
+        if (autre) err = 'C\'est un lien ' + AD_NOMS[autre] + ', pas ' + (k === 'site' ? 'un site web' : AD_NOMS[k]) + '.';
+        else url = R[k] ? R[k](v) : v;
+      }
+    }
+    return { k, l, v, abs, url, err };
+  });
+}
+const adCourt = u => String(u).replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
+const adSiren = s => s.length === 9 ? s.replace(/(\d{3})(?=\d)/g, '$1 ') : s;
+function adLigneSheets(e){
+  const gid = (CONFIG.SHEET_ENTREPRISES_URL.match(/[?&#]gid=(\d+)/) || [])[1] || '0';
+  return CONFIG.SHEET_ENTREPRISES_URL && e.ligne ? CONFIG.SHEET_ENTREPRISES_URL.replace(/[#?].*$/, '') + '#gid=' + gid + '&range=A' + e.ligne : '';
+}
+
+/* ----- Fenêtre de lancement ----- */
+function adValeurHTML(r, absent){
+  if (r.err) return esc(r.err);
+  if (r.k === 'siren') return r.url ? esc(adSiren(r.url)) : r.abs ? '<em>aucun</em>' : '<em>vide : n8n le retrouve dans le registre officiel</em>';
+  if (absent) return '<em>' + (r.v && !ABSENT.test(r.v) ? 'ne sera pas cherché' : 'vide dans le Sheets : n\'existe pas') + '</em>';
+  if (r.url) return '<a target="_blank" rel="noopener" href="' + esc(r.url) + '">' + esc(adCourt(r.url)) + ' ↗</a>';
+  return '<em>vide : n8n le cherchera</em>';
+}
+function adDessiner(){
+  const { e, rows } = adCourant;
+  $('#adNom').textContent = e.nom;
+  $('#adLignes').innerHTML = rows.map(r => {
+    const box = r.k === 'siren' ? '' : '<label class="adx"><input type="checkbox" data-k="' + r.k + '"' + (r.abs ? ' checked' : '') + '><span>n\'existe pas</span></label>';
+    return '<div class="adl' + (r.err ? ' err' : '') + '" data-k="' + r.k + '"><span class="adk">' + r.l + '</span><span class="adv">' + adValeurHTML(r, r.abs) + '</span>' + box + '</div>';
+  }).join('');
+  const sh = adLigneSheets(e);
+  $('#adSheet').innerHTML = sh ? 'Infos de la <a target="_blank" rel="noopener" href="' + esc(sh) + '">ligne ' + esc(e.ligne) + ' du Sheets ↗</a> : corrige-les là-bas si besoin.' : '';
+  $('#adMdpBloc').hidden = !!adMdp;
+  $('#adCo').hidden = !adMdp;
+  $('#adErr').textContent = '';
+  const d = diagDe(e);
+  $('#adGo').textContent = d && d.statut === 'en_cours' ? 'Un diagnostic est déjà en cours…' : d && d.statut === 'termine' ? 'Relancer le diagnostic' : 'Lancer le diagnostic';
+  $('#adGo').disabled = !!(d && d.statut === 'en_cours');
+}
+function adOuvrir(e){
+  if (!AD) return toast('AlphaDiag n\'est pas configuré (CONFIG.N8N_DIAG).');
+  adCourant = { e, rows: adValeurs(e) };
+  adDessiner();
+  $('#adModal').classList.add('ouvert'); $('#adModal').setAttribute('aria-hidden', 'false');
+  setTimeout(() => (adMdp ? $('#adGo') : $('#adMdpIn')).focus(), 60);
+}
+function adFermer(){ $('#adModal').classList.remove('ouvert'); $('#adModal').setAttribute('aria-hidden', 'true'); }
+$('#adFermer').addEventListener('click', adFermer);
+$('#adModal').addEventListener('click', ev => { if (ev.target === $('#adModal')) adFermer(); });
+addEventListener('keydown', ev => { if (ev.key === 'Escape' && $('#adModal').classList.contains('ouvert')) adFermer(); });
+$('#adLignes').addEventListener('change', ev => {
+  const b = ev.target.closest('input[data-k]'); if (!b || !adCourant) return;
+  const r = adCourant.rows.find(x => x.k === b.dataset.k);
+  b.closest('.adl').querySelector('.adv').innerHTML = adValeurHTML(r, b.checked);
+});
+$('#adOubli').addEventListener('click', () => { adMdp = ''; store.set('ad:mdp', ''); adDessiner(); $('#adMdpIn').focus(); });
+$('#adForm').addEventListener('submit', async ev => {
+  ev.preventDefault();
+  const { e, rows } = adCourant;
+  const p = { nom: e.nom, origine: 'alphadiag-page', ville: e.commune && !/inconnue/i.test(e.commune) ? e.commune : '', adresse: e.adresse || '' };
+  const absents = [];
+  for (const r of rows) {
+    const box = $('#adLignes input[data-k="' + r.k + '"]');
+    const absent = box ? box.checked : r.abs;
+    if (absent) { absents.push(r.k); continue; }
+    if (r.err) { $('#adErr').textContent = r.l + ' : ' + r.err + ' Corrige la ligne du Sheets, ou coche « n\'existe pas ».'; return; }
+    if (r.url) p[r.k] = r.url;
+  }
+  p.absents = absents.join(',');
+  const mdp = adMdp || $('#adMdpIn').value.trim();
+  if (!mdp) { $('#adErr').textContent = 'Entre le mot de passe AlphaDiag.'; $('#adMdpIn').focus(); return; }
+  const btn = $('#adGo'); btn.disabled = true; btn.textContent = 'Lancement…'; $('#adErr').textContent = '';
+  try {
+    const d = await adApi('lancer', { ...p, mdp }, true);
+    adMdp = mdp; store.set('ad:mdp', mdp); $('#adMdpIn').value = '';
+    DIAGS[adCle(e)] = { id: String(d.id), nom: e.nom, statut: 'en_cours', debut: Date.now() };
+    adSauver(); adFermer(); adMaj(adCle(e), true);
+    adPlanifier(adCle(e), 45000);
+    toast('Diagnostic lancé : ' + e.nom + '. Le lien du Google Doc s\'affichera dans sa fiche (3 à 5 min).');
+  } catch (err) {
+    if (err.code === 'mot_de_passe') { adMdp = ''; store.set('ad:mdp', ''); adDessiner(); $('#adErr').textContent = 'Mot de passe incorrect.'; $('#adMdpIn').focus(); }
+    else { $('#adErr').textContent = err.message; btn.disabled = false; btn.textContent = 'Lancer le diagnostic'; }
+  }
+});
+document.addEventListener('click', ev => {
+  const b = ev.target.closest && ev.target.closest('.pop button[data-diag]'); if (!b) return;
+  const e = DATA.find(x => x.key === b.dataset.diag); if (e) adOuvrir(e);
+}, true);
+
+/* ----- Suivi : on demande à n8n si c'est fini ----- */
+function adPlanifier(k, ms){ clearTimeout(adMinut.get(k)); adMinut.set(k, setTimeout(() => adVerifier(k), ms)); }
+async function adVerifier(k){
+  const j = DIAGS[k]; if (!j || j.statut !== 'en_cours') return;
+  const age = Date.now() - j.debut;
+  if (age > 40 * 60000) {
+    Object.assign(j, { statut: 'erreur', fin: Date.now(), message: 'Aucune nouvelle après 40 minutes. Le Google Doc est peut-être dans le dossier Drive des diagnostics ; sinon, relance.' });
+    adSauver(); return adMaj(k, true);
+  }
+  if (!adMdp) return adPlanifier(k, 60000);
+  try {
+    const d = await adApi('infos', { mdp: adMdp, action: 'statut', id: j.id });
+    if (d.statut === 'termine') {
+      Object.assign(j, { statut: 'termine', lien: d.lien || '', lienInterne: d.lienInterne || '', fin: Date.now() });
+      adSauver(); adMaj(k, true);
+      return toast('✅ Diagnostic prêt : ' + j.nom + '. Le lien est dans sa fiche.');
+    }
+    if (d.statut === 'erreur') {
+      Object.assign(j, { statut: 'erreur', message: d.message || 'Le diagnostic s\'est arrêté.', fin: Date.now() });
+      adSauver(); adMaj(k, true);
+      return toast('Diagnostic arrêté : ' + j.nom + '. Détails dans sa fiche.');
+    }
+  } catch (err) {
+    if (err.code === 'mot_de_passe') { adMdp = ''; store.set('ad:mdp', ''); }
+  }
+  adMaj(k, false);
+  adPlanifier(k, age < 100000 ? 100000 - age : age < 10 * 60000 ? 12000 : 30000);
+}
+// Met à jour la fiche ouverte (et la liste quand l'état change)
+function adMaj(k, liste){
+  const e = DATA.find(x => x.type === 'ent' && adCle(x) === k);
+  if (e) { const m = mk.get(e.key); if (m && m.isPopupOpen()) m.setPopupContent(popupEnt(e)); }
+  if (liste) render();
+}
+// Pendant un diagnostic, la barre d'avancement de la fiche ouverte avance toute seule
+setInterval(() => {
+  for (const [k, j] of Object.entries(DIAGS)) if (j.statut === 'en_cours') adMaj(k, false);
+}, 10000);
+
+// Bloc « Diagnostic » de la fiche
+function adBloc(e){
+  const d = AD && diagDe(e); if (!d) return '';
+  if (d.statut === 'en_cours') {
+    const s = Math.max(0, Math.round((Date.now() - d.debut) / 1000));
+    const et = AD_ETAPES.filter(x => s >= x[0]).pop()[1];
+    const pc = Math.min(96, Math.round(s / 300 * 100));
+    return '<div class="adres en"><b>Diagnostic en cours · ' + Math.floor(s / 60) + ' min ' + String(s % 60).padStart(2, '0') + '</b><span>' + esc(et) + '…</span><i class="adbarre"><i style="width:' + pc + '%"></i></i></div>';
+  }
+  const date = new Date(d.fin || d.debut).toLocaleString('fr-FR', { day:'numeric', month:'short', hour:'2-digit', minute:'2-digit' });
+  if (d.statut === 'termine') return '<div class="adres ok"><b>Diagnostic du ' + esc(date) + '</b><span class="adliens">' +
+    (d.lien ? '<a class="p" target="_blank" rel="noopener" href="' + esc(d.lien) + '">Support client ↗</a>' : '') +
+    (d.lienInterne ? '<a target="_blank" rel="noopener" href="' + esc(d.lienInterne) + '">Fiche interne ↗</a>' : '') + '</span></div>';
+  return '<div class="adres err"><b>Diagnostic arrêté (' + esc(date) + ')</b><span>' + esc(d.message || '') + '</span></div>';
+}
+// Reprise des diagnostics en cours à l'ouverture de l'appli
+Object.keys(DIAGS).forEach(k => { if (DIAGS[k].statut === 'en_cours') adPlanifier(k, 1500); });
+
+// Petite étiquette dans la liste
+function adTag(e){
+  const d = AD && e.type === 'ent' && diagDe(e); if (!d) return '';
+  return d.statut === 'termine' ? '<span class="tag diag ok">diag ✓</span>' : d.statut === 'en_cours' ? '<span class="tag diag">diag…</span>' : '';
 }
 
 /* ---------- GPS : itinéraire dans l'appli du téléphone ---------- */
@@ -707,7 +1127,6 @@ function popupEnt(e){
     ['Dernier contact', esc(e.date)], ['Retour', esc(e.retour)]].filter(r => r[1]);
   const gidS = (CONFIG.SHEET_ENTREPRISES_URL.match(/[?&#]gid=(\d+)/) || [])[1] || '0';
   const sheet = CONFIG.SHEET_ENTREPRISES_URL && e.ligne ? CONFIG.SHEET_ENTREPRISES_URL.replace(/[#?].*$/, '') + '#gid=' + gidS + '&range=A' + e.ligne : '';
-  const diag = CONFIG.ALPHADIAG_URL ? CONFIG.ALPHADIAG_URL + (CONFIG.ALPHADIAG_URL.includes('?') ? '&' : '?') + 'e=' + encodeURIComponent(e.nom) : '';
   return '<div class="pop">' +
     '<span class="st" style="--c:' + e.st.c + '">' + esc(e.st.label) + '</span><span class="ent">Entreprise' + (e.secteur ? ' · ' + esc(e.secteur) : '') + '</span>' +
     '<h3>' + esc(e.nom) + '</h3>' +
@@ -716,9 +1135,10 @@ function popupEnt(e){
     (res ? '<div class="res">' + res + '</div>' : '') +
     (e.prec.warn ? '<div class="prec w">' + esc(e.prec.txt) + (e.trouve ? '<small>Adresse retenue : ' + esc(e.trouve) + '</small>' : '') + '<small>Pour corriger : ajouter l\'adresse, ou coller « lat, lon » dans la colonne Position manuelle du Sheets.</small></div>' : '') +
     (rows.length ? '<dl>' + rows.map(r => '<dt>' + r[0] + '</dt><dd>' + r[1] + '</dd>').join('') + '</dl>' : '') +
+    adBloc(e) +
     gpsBloc(e) +
     '<div class="acts">' +
-      (diag ? '<a class="diag" target="_blank" rel="noopener" href="' + esc(diag) + '">Lancer un diagnostic</a>' : '') +
+      (AD ? '<button type="button" class="diag" data-diag="' + esc(e.key) + '">' + (diagDe(e) && diagDe(e).statut === 'termine' ? 'Relancer un diagnostic' : 'Lancer un diagnostic') + '</button>' : '') +
       (gm ? '<a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=' + gm + '">Google Maps</a>' : '') +
       (sheet ? '<a target="_blank" rel="noopener" href="' + esc(sheet) + '">Ligne ' + esc(e.ligne) + ' du Sheets</a>' : '') +
     '</div></div>';
@@ -740,7 +1160,7 @@ function focusItem(k){
   setTimeout(() => {
     map.invalidateSize();
     const z = Math.max(map.getZoom(), e.prec.ok ? 17.5 : 15);
-    map.flyTo(m.getLatLng(), z, { duration:.8 });
+    versPoint(m.getLatLng(), z, { duration:.8 });
     map.once('moveend', () => m.openPopup());
   }, isMobile() ? 260 : 0);
 }
@@ -749,7 +1169,7 @@ function setCommune(id){
   F.com = F.com === id ? null : id;
   render();
   const pts = DATA.filter(e => e.grp === id && e.lat !== null).map(e => [e.lat, e.lon]);
-  if (F.com && pts.length) { const bb = L.latLngBounds(pts); map.flyTo(bb.getCenter(), Math.min(15, Math.max(11.5, map.getBoundsZoom(bb.pad(.25)))), { duration:.7 }); }
+  if (F.com && pts.length) { const bb = L.latLngBounds(pts); versPoint(bb.getCenter(), Math.min(15, Math.max(11.5, map.getBoundsZoom(bb.pad(.25)))), { duration:.7 }); }
 }
 
 /* ---------- Lecture des sources ---------- */
@@ -910,6 +1330,7 @@ async function load(){
     prevKeys = new Set(items.map(e => e.key));
     DATA = items; lastOK = Date.now();
     render(fresh);
+    if (!premierCadrage) { premierCadrage = true; if (!qs.get('voir') && map.getCenter().equals(vueDepart.c) && map.getZoom() === vueDepart.z) fitVar(); }
     if (MODE === 'apps') store.set('ehpad83:cache', { t:lastOK, rows });
     if (fresh.length) toast((fresh.length === 1 ? 'Nouveau sur la carte : ' : fresh.length + ' nouveaux : ') + fresh.slice(0, 3).map(e => e.nom).join(', ') + (fresh.length > 3 ? '…' : ''));
     busy = false; ago();
@@ -921,7 +1342,7 @@ async function load(){
 }
 
 /* ---------- Interactions ---------- */
-$('#sects').addEventListener('click', ev => { const b = ev.target.closest('.chip'); if (!b) return; const k = b.dataset.sect; F.sect.has(k) ? F.sect.delete(k) : F.sect.add(k); render(); cadrer(); });
+$('#sects').addEventListener('click', ev => { const b = ev.target.closest('.chip'); if (!b) return; const k = b.dataset.sect; if (F.sect.has(k)) F.sect.delete(k); else { F.sect.add(k); F.types = new Set(['ent']); } render(); cadrer(); });
 $('#chips').addEventListener('click', ev => { const b = ev.target.closest('.chip'); if (!b) return; const k = b.dataset.st; F.st.has(k) ? F.st.delete(k) : F.st.add(k); render(); });
 $('#list').addEventListener('click', ev => {
   const it = ev.target.closest('.it'); if (it) return focusItem(it.dataset.k);
@@ -944,14 +1365,26 @@ $('#types').addEventListener('click', ev => {
 });
 if (SOURCE_ENT) { document.querySelector('h1').textContent = 'Prospection du Var'; $('#q').placeholder = 'Rechercher un EHPAD, une entreprise, une rue…'; }
 $('#filtX').addEventListener('click', () => { F.com = null; F.warn = false; render(); fitVar(); });
+function zoomVille(id){
+  const pts = DATA.filter(e => e.grp === id && e.lat !== null && F.types.has(e.type)).map(e => [e.lat, e.lon]);
+  if (!pts.length) return fitVar();
+  if (pts.length === 1) return versPoint(pts[0], 15, { duration:.7 });
+  map.flyToBounds(pts, { ...cadrage(isMobile() ? 40 : 70), maxZoom:15, duration:.7 });
+}
+$('#ville').addEventListener('change', ev => {
+  const id = ev.target.value;
+  F.com = id || null;
+  render();
+  if (id) { zoomVille(id); if (isMobile()) $('#panel').classList.remove('open'); } else fitVar();
+});
 // Cadre la carte sur ce qui est affiché (une seule entreprise : on zoome dessus pour voir l'épingle)
 function cadrer(){
   if (F.types.size === 2) return fitVar();
   const proche = varBounds.pad(.6);
   const pts = DATA.filter(e => match(e) && e.lat !== null && proche.contains([e.lat, e.lon])).map(e => [e.lat, e.lon]);
   if (!pts.length) return fitVar();
-  if (pts.length === 1) return map.setView(pts[0], 14);
-  map.fitBounds(pts, { padding: isMobile() ? [30, 30] : [60, 60], maxZoom: 13 });
+  if (pts.length === 1) return versPoint(pts[0], 14, { duration:.6 });
+  map.fitBounds(pts, { ...cadrage(isMobile() ? 30 : 60), maxZoom: 13 });
 }
 $('#list').addEventListener('click', ev => {
   if (!ev.target.closest('#toutVoir')) return;
