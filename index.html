@@ -3,11 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>EHPAD du Var — carte de prospection</title>
+<title>Prospection du Var — Alpha Nexia</title>
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700;800&family=Barlow+Condensed:wght@600;700&display=swap">
-<link rel="icon" href="https://alphanexia.fr/assets/mark.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="icones/favicon-32.png">
+<link rel="apple-touch-icon" href="icones/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Prospection">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="theme-color" content="#040828">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <style>
@@ -80,12 +86,15 @@ footer{display:flex;gap:8px;padding:10px 16px 14px;border-top:1px solid var(--li
 footer button,footer a{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;border-radius:10px;font-weight:600;font-size:14px;text-decoration:none;cursor:pointer}
 #refresh{border:0;background:#fff;color:var(--navy)}
 #sheetLink{border:1px solid var(--line);background:transparent;color:#fff}
+footer{flex-wrap:wrap}
+#installer{flex-basis:100%;border:1px solid #F2B33D;background:transparent;color:#F2B33D}
+#installer[hidden]{display:none}
 .demo{margin:0 16px 4px;font-size:12px;color:#ffe08a;background:rgba(245,180,0,.12);border-radius:8px;padding:7px 10px;display:none}
 .demo.show{display:block}
 </style>
 <aside id="panel" aria-label="Liste des EHPAD">
   <button class="grab" id="grab" aria-label="Agrandir ou réduire la liste"></button>
-  <div class="brand"><img src="https://alphanexia.fr/assets/mark.svg" alt="" onerror="this.remove()"><b>Alpha Nexia</b><div class="live load" id="live" role="status"><i></i><span id="liveTxt">Chargement…</span></div></div>
+  <div class="brand"><img src="icones/logo-blanc.png" alt="" onerror="this.remove()"><b>Alpha Nexia</b><div class="live load" id="live" role="status"><i></i><span id="liveTxt">Chargement…</span></div></div>
   <header>
     <h1>EHPAD du Var</h1>
     <p class="sub" id="sub">Carte de prospection</p>
@@ -105,6 +114,7 @@ footer button,footer a{flex:1;display:flex;align-items:center;justify-content:ce
   </div>
   <div class="list" id="list"><p class="empty">Chargement des établissements…</p></div>
   <footer>
+    <button id="installer" hidden>Installer l'appli sur ce téléphone</button>
     <button id="refresh">Actualiser</button>
     <a id="sheetLink" target="_blank" rel="noopener">Ouvrir le Sheets</a>
   </footer>
@@ -580,10 +590,14 @@ const PLAT = (() => {
   if (/Android/i.test(ua)) return 'android';
   return 'pc';
 })();
+const STANDALONE = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const IOS_APPLI = PLAT === 'ios' && STANDALONE;
 const GPS_APPS = {
-  apple:  { nom:'Plans',       url: d => 'https://maps.apple.com/directions?destination=' + encodeURIComponent(d.dest) + '&mode=driving' },
-  google: { nom:'Google Maps', url: d => 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(d.dest) + '&travelmode=driving&dir_action=navigate' },
-  waze:   { nom:'Waze',        url: d => 'https://waze.com/ul?' + (d.texte ? 'q=' + encodeURIComponent(d.texte) + '&' : '') + (d.pt ? 'll=' + d.pt + '&' : '') + 'navigate=yes&utm_source=alphanexia' },
+  apple:  { nom:'Plans',       url: d => IOS_APPLI ? 'maps://?daddr=' + encodeURIComponent(d.dest) + '&dirflg=d'
+                                          : 'https://maps.apple.com/directions?destination=' + encodeURIComponent(d.dest) + '&mode=driving' },
+  google: { nom:'Google Maps', url: d => IOS_APPLI ? 'comgooglemaps://?daddr=' + encodeURIComponent(d.dest) + '&directionsmode=driving'
+                                          : 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(d.dest) + '&travelmode=driving&dir_action=navigate' },
+  waze:   { nom:'Waze',        url: d => (IOS_APPLI ? 'waze://?' : 'https://waze.com/ul?') + (d.texte ? 'q=' + encodeURIComponent(d.texte) + '&' : '') + (d.pt ? 'll=' + d.pt + '&' : '') + 'navigate=yes&utm_source=alphanexia' },
   geo:    { nom:'Autre appli', url: d => d.pt ? 'geo:' + d.pt + '?q=' + (d.texte ? encodeURIComponent(d.texte) : d.pt + '(' + encodeURIComponent(d.nom) + ')') : 'geo:0,0?q=' + encodeURIComponent(d.texte) },
 };
 const GPS_LISTE = { ios:['apple', 'google', 'waze'], android:['google', 'waze', 'geo'], pc:['google', 'waze'] }[PLAT];
@@ -920,6 +934,18 @@ $('#list').addEventListener('click', ev => {
   render(); fitVar();
 });
 $('#refresh').addEventListener('click', load);
+
+/* ---------- Appli : installation sur le téléphone ---------- */
+if ('serviceWorker' in navigator && isSecureContext) navigator.serviceWorker.register('sw.js').catch(() => {});
+let invite = null;
+addEventListener('beforeinstallprompt', ev => { ev.preventDefault(); invite = ev; $('#installer').hidden = false; });
+addEventListener('appinstalled', () => { invite = null; $('#installer').hidden = true; toast('Appli installée : elle est sur l\'écran d\'accueil.'); });
+if (PLAT === 'ios' && !STANDALONE) $('#installer').hidden = false;
+$('#installer').addEventListener('click', async () => {
+  if (invite) { invite.prompt(); const r = await invite.userChoice; invite = null; if (r.outcome === 'accepted') $('#installer').hidden = true; return; }
+  if (PLAT === 'ios') toast('Sur iPhone : bouton Partager (carré avec une flèche ↑), puis « Sur l\'écran d\'accueil ».');
+  else toast('Menu du navigateur (⋮), puis « Installer l\'application » ou « Ajouter à l\'écran d\'accueil ».');
+});
 const toggleSheet = () => { $('#panel').classList.toggle('open'); setTimeout(() => map.invalidateSize(), 300); };
 $('#grab').addEventListener('click', toggleSheet);
 document.querySelectorAll('#panel header,#panel .brand').forEach(h => h.addEventListener('click', ev => { if (isMobile() && !ev.target.closest('a')) toggleSheet(); }));
