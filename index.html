@@ -553,8 +553,13 @@ const varBounds = L.latLngBounds(varRings.flat());
 const outline = L.polygon(varRings, { pane:'outline', color:'#040828', weight:2.5, opacity:.75, fill:false, interactive:false });
 /* ---------- Contours des régions et des départements, avec leur nom selon le zoom ---------- */
 const regions = L.layerGroup(), departements = L.layerGroup();
+const TEINTES = { '83':'#2F7BF5', '13':'#F59E0B', '06':'#EC4899', '84':'#8B5CF6', '04':'#10B981', '05':'#06B6D4' };
+const opaciteTeinte = () => { const z = map.getZoom(); return z >= 13 ? .05 : z >= 11 ? .09 : .16; };
+let depCouches = null;
 fetch('contours.json').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(c => {
-  L.geoJSON(c.departements, { pane:'outline', interactive:false, style:{ color:'#3b2f8f', weight:1.1, opacity:.55, fill:false } }).addTo(departements);
+  // Départements de la région teintés en transparence (le Var en bleu), plus léger quand on zoome dans les rues
+  depCouches = L.geoJSON(c.departements, { pane:'outline', interactive:false, style: f => { const t = TEINTES[f.properties.c];
+    return { color:'#3b2f8f', weight:1.1, opacity:.55, fill: !!t, fillColor: t || '#000', fillOpacity: t ? opaciteTeinte() : 0 }; } }).addTo(departements);
   L.geoJSON(c.regions, { pane:'outline', interactive:false, style:{ color:'#24156b', weight:2.6, opacity:.6, fill:false } }).addTo(regions);
   const etiquette = (f, cls) => L.marker(f.properties.l, { pane:'outline', interactive:false, keyboard:false,
     icon: L.divIcon({ className:'zone ' + cls, iconSize:[0, 0], html:'<span>' + esc(f.properties.n) + (cls === 'dep' ? '<small>' + esc(f.properties.c) + '</small>' : '') + '</span>' }) });
@@ -562,7 +567,8 @@ fetch('contours.json').then(r => { if (!r.ok) throw new Error(r.status); return 
   c.regions.features.forEach(f => etiquette(f, 'reg').addTo(regions));
 }).catch(() => outline.addTo(map));   // secours : l'ancien contour du Var
 departements.addTo(map); regions.addTo(map);
-function zonesZoom(){ const z = map.getZoom(), c = map.getContainer().classList; c.toggle('z-reg', z < 8.5); c.toggle('z-dep', z >= 7.5 && z < 12); }
+function zonesZoom(){ const z = map.getZoom(), c = map.getContainer().classList; c.toggle('z-reg', z < 8.5); c.toggle('z-dep', z >= 7.5 && z < 12);
+  if (depCouches) depCouches.setStyle(f => TEINTES[f.properties.c] ? { fillOpacity: opaciteTeinte() } : {}); }
 map.on("zoomend", zonesZoom); map.whenReady(zonesZoom);
 
 
@@ -678,7 +684,7 @@ function prepare(rows, type = 'ehpad'){
     const located = isFinite(lat) && isFinite(lon) && Math.abs(lat) > 1;
     const e = { ligne:r.ligne, entite:r.entite || '', nom: nom || '(sans nom)', adresse, telephone:r.telephone || '', email:r.email || '', retour:r.retour || '', date:r.date || '', trouve:r.trouve || '', key, dup:[],
       lat: located ? lat : null, lon: located ? lon : null, prec: prec(r.geoloc, located), st: statut(r.statut), type,
-      secteur: String(r.secteur || '').replace(/\s+/g, ' ').trim(), diag: r.diag || '', diagInterne: r.diagInterne || '', diagDate: r.diagDate || '', siren: r.siren || '', site: r.site || '', facebook: r.facebook || '', instagram: r.instagram || '', tiktok: r.tiktok || '', youtube: r.youtube || '' };
+      secteur: String(r.secteur || '').replace(/\s+/g, ' ').trim(), diag: r.diag || '', diagInterne: r.diagInterne || '', diagDate: r.diagDate || '', siren: r.siren || '', site: r.site || '', facebook: r.facebook || '', instagram: r.instagram || '', tiktok: r.tiktok || '', youtube: r.youtube || '', linkedin: r.linkedin || '' };
     const c = located ? communeAt(lon, lat) : null;
     e.commune = c ? c.n : (r.commune || cityFromAddr(adresse) || 'Commune inconnue');
     // Hors du Var, la commune est reconnue par son nom et a sa pastille comme les autres
@@ -828,9 +834,9 @@ function render(fresh){
    n8n répond tout de suite avec un numéro, puis la carte demande régulièrement si c'est fini.
    Le lien du Google Doc s'affiche dans la fiche de l'entreprise (mémorisé sur cet appareil). */
 const AD = String(qs.get('n8n') || CONFIG.N8N_DIAG || '').replace(/\/+$/, '');
-const AD_CH = [['siren', 'SIREN'], ['site', 'Site web'], ['facebook', 'Facebook'], ['instagram', 'Instagram'], ['tiktok', 'TikTok'], ['youtube', 'YouTube']];
-const AD_DOM = { facebook: /facebook\.com|fb\.com/i, instagram: /instagram\.com/i, tiktok: /tiktok\.com/i, youtube: /youtube\.com|youtu\.be/i };
-const AD_NOMS = { facebook: 'Facebook', instagram: 'Instagram', tiktok: 'TikTok', youtube: 'YouTube' };
+const AD_CH = [['siren', 'SIREN'], ['site', 'Site web'], ['facebook', 'Facebook'], ['instagram', 'Instagram'], ['tiktok', 'TikTok'], ['youtube', 'YouTube'], ['linkedin', 'LinkedIn']];
+const AD_DOM = { facebook: /facebook\.com|fb\.com/i, instagram: /instagram\.com/i, tiktok: /tiktok\.com/i, youtube: /youtube\.com|youtu\.be/i, linkedin: /linkedin\.com/i };
+const AD_NOMS = { facebook: 'Facebook', instagram: 'Instagram', tiktok: 'TikTok', youtube: 'YouTube', linkedin: 'LinkedIn' };
 const AD_ETAPES = [[0, 'Lecture du site et des mentions légales'], [25, 'Identification officielle (SIREN)'], [50, 'Recherche des comptes sur Google'],
   [80, 'Lecture des réseaux sociaux'], [110, 'Recherche : presse, avis, concurrents'], [175, 'Rédaction du diagnostic'],
   [235, 'Graphiques et mise en page'], [275, 'Création du Google Doc']];
@@ -1144,6 +1150,7 @@ const RESEAUX = [
   ['instagram', 'Instagram', v => /instagram\.com/i.test(v) ? https(v) : 'https://www.instagram.com/' + v.replace(/^@/, '').replace(/\s+/g, '') + '/'],
   ['tiktok', 'TikTok', v => /tiktok\.com/i.test(v) ? https(v) : 'https://www.tiktok.com/@' + v.replace(/^@/, '').replace(/\s+/g, '')],
   ['youtube', 'YouTube', v => /youtube\.com|youtu\.be/i.test(v) ? https(v) : 'https://www.youtube.com/@' + v.replace(/^@/, '').replace(/\s+/g, '')],
+  ['linkedin', 'LinkedIn', v => /linkedin\.com/i.test(v) ? https(v) : 'https://www.linkedin.com/company/' + v.replace(/^@/, '').replace(/\s+/g, '') + '/'],
 ];
 function popupEnt(e){
   const gm = e.lat !== null ? e.lat.toFixed(6) + ',' + e.lon.toFixed(6) : '';
@@ -1242,7 +1249,7 @@ async function fromCSV(){
   return geocodeRows(t.map((c, n) => { const o = { ligne:n + 2 }; Object.keys(ix).forEach(k => { o[k] = c[ix[k]] || ''; }); return o; }));
 }
 const HEAD_ENT = { nom:/^(entreprise|nom de l.?entreprise|societe|raison sociale|enseigne|nom$)/, siren:/^(siren|siret)/, site:/^(site|url)/, facebook:/^facebook/,
-  instagram:/^instagram/, tiktok:/^tik ?tok/, youtube:/^you ?tube/, adresse:/^adresse$|^adresse postale/, ville:/^(ville|commune)/, telephone:/^tel/, email:/^e-?mail|^courriel/,
+  instagram:/^instagram/, tiktok:/^tik ?tok/, youtube:/^you ?tube/, linkedin:/^linked ?in/, adresse:/^adresse$|^adresse postale/, ville:/^(ville|commune)/, telephone:/^tel/, email:/^e-?mail|^courriel/,
   statut:/^statut/, retour:/^retour/, date:/^date(?! du diag)/, lat:/^latitude/, lon:/^longitude/, manuel:/^position manuelle/,
   secteur:/^(secteur|activite|domaine|metier|categorie)/, diag:/^diagnostic/, diagInterne:/^fiche interne/, diagDate:/^date du diag/ };
 // Lien normal du Sheets → CSV ; si Google refuse, on passe par l'export « gviz » (même contenu)
