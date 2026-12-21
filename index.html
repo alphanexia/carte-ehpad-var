@@ -60,6 +60,10 @@ input[type=search]{width:100%;font:inherit;font-size:16px;padding:10px 12px;bord
 input[type=search]::placeholder{color:#8a92ba}
 :focus-visible{outline:2px solid #7d9bff;outline-offset:2px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
+.sects{margin-top:6px;padding-top:8px;border-top:1px dashed var(--line)}
+.sects[hidden]{display:none}
+.sects .lib{font-size:12px;color:var(--mut);align-self:center;margin-right:2px}
+.sects .chip i{border-radius:3px;background:#F2B33D}
 .chip{display:inline-flex;align-items:center;gap:7px;font-size:13px;padding:6px 11px;border-radius:99px;border:1px solid var(--line);background:transparent;cursor:pointer;min-height:34px;white-space:nowrap}
 .chip i{width:10px;height:10px;border-radius:50%;background:var(--c);flex:none;box-shadow:0 0 0 2px rgba(255,255,255,.15)}
 .chip em{font-style:normal;color:var(--mut);font-variant-numeric:tabular-nums}
@@ -110,6 +114,7 @@ footer{flex-wrap:wrap}
     <input id="q" type="search" placeholder="Rechercher un EHPAD, une rue, une commune…" autocomplete="off">
     <div class="types" id="types" role="group" aria-label="Afficher" hidden></div>
     <div class="chips" id="chips"></div>
+    <div class="chips sects" id="sects" hidden></div>
     <div class="filt" id="filt"><span id="filtTxt"></span><button id="filtX">Tout afficher</button></div>
   </div>
   <div class="list" id="list"><p class="empty">Chargement des établissements…</p></div>
@@ -428,7 +433,7 @@ map.on('zoomend', onZoom); onZoom();
 
 /* ---------- Données ---------- */
 let DATA = [], prevKeys = null, lastOK = 0, busy = false;
-const F = { q:'', st:new Set(), warn:false, com:null, types:new Set(['ehpad', 'ent']) };
+const F = { q:'', st:new Set(), warn:false, com:null, types:new Set(['ehpad', 'ent']), sect:new Set() };
 let ENT_ROWS = [], entErr = false;
 const mk = new Map();
 
@@ -460,11 +465,15 @@ function prepare(rows, type = 'ehpad'){
     const located = isFinite(lat) && isFinite(lon) && Math.abs(lat) > 1;
     const e = { ligne:r.ligne, entite:r.entite || '', nom: nom || '(sans nom)', adresse, telephone:r.telephone || '', email:r.email || '', retour:r.retour || '', date:r.date || '', trouve:r.trouve || '', key, dup:[],
       lat: located ? lat : null, lon: located ? lon : null, prec: prec(r.geoloc, located), st: statut(r.statut), type,
-      siren: r.siren || '', site: r.site || '', facebook: r.facebook || '', instagram: r.instagram || '', tiktok: r.tiktok || '', youtube: r.youtube || '' };
+      secteur: String(r.secteur || '').replace(/\s+/g, ' ').trim(), siren: r.siren || '', site: r.site || '', facebook: r.facebook || '', instagram: r.instagram || '', tiktok: r.tiktok || '', youtube: r.youtube || '' };
     const c = located ? communeAt(lon, lat) : null;
-    e.insee = c ? c.i : '';
     e.commune = c ? c.n : (r.commune || cityFromAddr(adresse) || 'Commune inconnue');
-    e.grp = !located ? '~none' : c ? c.i : '~out';
+    // Hors du Var, la commune est reconnue par son nom et a sa pastille comme les autres
+    const hors = located && !c && !/inconnue/i.test(e.commune) ? 'x:' + norm(e.commune) : '';
+    e.insee = c ? c.i : hors;
+    e.grp = !located ? '~none' : c ? c.i : hors || '~out';
+    // Plusieurs secteurs possibles : « BTP / Rénovation »
+    e.sects = e.secteur ? e.secteur.split(/\s*[,;\/+]\s*/).filter(Boolean).map(l => ({ k:norm(l), l })) : [];
     by.set(key, e);
   });
   return [...by.values()];
@@ -473,9 +482,10 @@ function prepare(rows, type = 'ehpad'){
 function match(e){
   if (!F.types.has(e.type)) return false;
   if (F.st.size && !F.st.has(e.st.key)) return false;
+  if (F.sect.size && !(e.type === 'ent' && (e.sects.length ? e.sects.some(s => F.sect.has(s.k)) : F.sect.has('~')))) return false;
   if (F.warn && !e.prec.warn) return false;
   if (F.com && e.grp !== F.com) return false;
-  if (F.q) { const h = norm(e.nom + ' ' + e.adresse + ' ' + e.commune + ' ' + e.st.label + ' ' + (e.type === 'ent' ? 'entreprise ' + e.siren : 'ehpad')); if (!F.q.split(' ').every(w => h.includes(w))) return false; }
+  if (F.q) { const h = norm(e.nom + ' ' + e.adresse + ' ' + e.commune + ' ' + e.st.label + ' ' + (e.type === 'ent' ? 'entreprise ' + e.siren + ' ' + e.secteur : 'ehpad')); if (!F.q.split(' ').every(w => h.includes(w))) return false; }
   return true;
 }
 
@@ -513,6 +523,16 @@ function render(fresh){
   $('#chips').innerHTML = [...stc.values()].sort((a, b) => b.n - a.n).map(s =>
     '<button class="chip' + (F.st.has(s.key) ? ' on' : '') + '" data-st="' + esc(s.key) + '" style="--c:' + s.c + '"><i></i>' + esc(s.label) + ' <em>' + s.n + '</em></button>').join('');
 
+  // Pastilles de secteur (entreprises seules)
+  const entSeul = F.types.size === 1 && F.types.has('ent');
+  const sc = new Map();
+  if (entSeul) base.forEach(e => (e.sects.length ? e.sects : [{ k:'~', l:'Sans secteur' }]).forEach(s => { const x = sc.get(s.k) || { k:s.k, l:s.l, n:0 }; x.n++; sc.set(s.k, x); }));
+  F.sect.forEach(k => { if (!sc.has(k)) F.sect.delete(k); });
+  const avecSecteur = [...sc.keys()].some(k => k !== '~');
+  $('#sects').hidden = !(entSeul && avecSecteur);
+  $('#sects').innerHTML = !entSeul || !avecSecteur ? '' : '<span class="lib">Secteur</span>' + [...sc.values()].sort((a, b) => (a.k === '~') - (b.k === '~') || b.n - a.n || a.l.localeCompare(b.l, 'fr')).map(s =>
+    '<button class="chip' + (F.sect.has(s.k) ? ' on' : '') + '" data-sect="' + esc(s.k) + '"><i></i>' + esc(s.l) + ' <em>' + s.n + '</em></button>').join('');
+
   // Bandeau de filtre actif
   const parts = [];
   if (F.com) { const g = DATA.find(e => e.grp === F.com); parts.push(g ? (F.com === '~none' ? 'Sans position' : F.com === '~out' ? 'Hors Var' : g.commune) : ''); }
@@ -527,7 +547,8 @@ function render(fresh){
   badges.clearLayers();
   const avg = new Map();
   vis.forEach(e => { if (!e.insee || e.type !== 'ehpad') return; const a = avg.get(e.insee) || [0, 0, 0]; a[0] += e.lat; a[1] += e.lon; a[2]++; avg.set(e.insee, a); });
-  COM.forEach(c => {
+  const HORS = [...new Map(vis.filter(e => e.insee.startsWith('x:')).map(e => [e.insee, { i:e.insee, n:e.commune }])).values()];
+  [...COM, ...HORS].forEach(c => {
     const n = countBy.get(c.i), a = avg.get(c.i); if (!n || !a) return;
     const b = L.marker([a[0] / a[2], a[1] / a[2]], { icon: L.divIcon({ className:'badge', iconSize:[0, 0], html:'<div><b>' + n + '</b><span>' + esc(c.n) + '</span></div>' }), keyboard:false, zIndexOffset:1000 });
     b.on('click', () => setCommune(c.i));
@@ -537,7 +558,7 @@ function render(fresh){
   entBy = new Map(); entBadges.clearLayers();
   const entAvg = new Map();
   vis.forEach(e => { if (!e.insee || e.type !== 'ent' || e.lat === null) return; entBy.set(e.insee, (entBy.get(e.insee) || 0) + 1); const a = entAvg.get(e.insee) || [0, 0, 0]; a[0] += e.lat; a[1] += e.lon; a[2]++; entAvg.set(e.insee, a); });
-  COM.forEach(c => {
+  [...COM, ...HORS].forEach(c => {
     const n = entBy.get(c.i), a = entAvg.get(c.i); if (!n || !a) return;
     const decale = countBy.has(c.i);
     const b = L.marker(decale ? [avg.get(c.i)[0] / avg.get(c.i)[2], avg.get(c.i)[1] / avg.get(c.i)[2]] : [a[0] / a[2], a[1] / a[2]], { icon: L.divIcon({ className:'badge or' + (decale ? ' decale' : ''), iconSize:[0, 0], html:'<div><b>' + n + '</b><span>' + (decale ? '' : esc(c.n)) + '</span></div>' }), keyboard:false, zIndexOffset:1100, title: n + ' entreprise' + (n > 1 ? 's' : '') + ' — ' + c.n });
@@ -577,7 +598,7 @@ function render(fresh){
     '<div class="grp"><button class="gh' + (g.id.startsWith('~') ? ' muted' : '') + '" data-g="' + esc(g.id) + '"><span>' + esc(g.name) + '</span><em>' + g.items.length + '</em></button>' +
     g.items.sort((a, b) => a.nom.localeCompare(b.nom, 'fr')).map(e =>
       '<button class="it' + (e.type === 'ent' ? ' ent' : '') + (freshK.has(e.key) ? ' new' : '') + '" data-k="' + esc(e.key) + '" style="--c:' + e.st.c + '"><i></i><span><b>' + esc(e.nom) +
-      (e.type === 'ent' && F.types.size === 2 ? '<span class="tag ent">entreprise</span>' : '') +
+      (e.type === 'ent' && (e.secteur || F.types.size === 2) ? '<span class="tag ent">' + esc(e.secteur || 'entreprise') + '</span>' : '') +
       (e.dup.length ? '<span class="tag">doublon ×' + (e.dup.length + 1) + '</span>' : '') + '</b><small>' + esc(e.adresse || 'Adresse manquante') + '</small></span>' +
       '<em title="' + esc(e.prec.txt) + '">' + esc(e.prec.txt.split(' ')[0]) + '</em></button>').join('') + '</div>').join('')
     : '<p class="empty">Aucun lieu ne correspond à ces filtres.<br><button class="type" id="toutVoir" aria-pressed="true" style="margin-top:10px;display:inline-flex;padding:7px 14px">Tout réafficher</button></p>';
@@ -688,7 +709,7 @@ function popupEnt(e){
   const sheet = CONFIG.SHEET_ENTREPRISES_URL && e.ligne ? CONFIG.SHEET_ENTREPRISES_URL.replace(/[#?].*$/, '') + '#gid=' + gidS + '&range=A' + e.ligne : '';
   const diag = CONFIG.ALPHADIAG_URL ? CONFIG.ALPHADIAG_URL + (CONFIG.ALPHADIAG_URL.includes('?') ? '&' : '?') + 'e=' + encodeURIComponent(e.nom) : '';
   return '<div class="pop">' +
-    '<span class="st" style="--c:' + e.st.c + '">' + esc(e.st.label) + '</span><span class="ent">Entreprise</span>' +
+    '<span class="st" style="--c:' + e.st.c + '">' + esc(e.st.label) + '</span><span class="ent">Entreprise' + (e.secteur ? ' · ' + esc(e.secteur) : '') + '</span>' +
     '<h3>' + esc(e.nom) + '</h3>' +
     (norm(e.adresse) !== norm(e.commune) ? '<p class="adr">' + esc(e.adresse) + '</p>' : '') +
     '<p class="com">' + esc(e.commune) + (e.dup.length ? ' · <span class="tag">doublon ×' + (e.dup.length + 1) + '</span>' : '') + '</p>' +
@@ -774,7 +795,8 @@ async function fromCSV(){
 }
 const HEAD_ENT = { nom:/^(entreprise|nom de l.?entreprise|societe|raison sociale|enseigne|nom$)/, siren:/^(siren|siret)/, site:/^(site|url)/, facebook:/^facebook/,
   instagram:/^instagram/, tiktok:/^tik ?tok/, youtube:/^you ?tube/, adresse:/^adresse$|^adresse postale/, ville:/^(ville|commune)/, telephone:/^tel/, email:/^e-?mail|^courriel/,
-  statut:/^statut/, retour:/^retour/, date:/^date/, lat:/^latitude/, lon:/^longitude/, manuel:/^position manuelle/ };
+  statut:/^statut/, retour:/^retour/, date:/^date/, lat:/^latitude/, lon:/^longitude/, manuel:/^position manuelle/,
+  secteur:/^(secteur|activite|domaine|metier|categorie)/ };
 // Lien normal du Sheets → CSV ; si Google refuse, on passe par l'export « gviz » (même contenu)
 function liensCSV(u){
   if (/\/spreadsheets\/d\/e\//.test(u)) return [/output=csv/.test(u) ? u : u.replace(/\/pub(html)?(\?|$)/, '/pub?output=csv&').replace(/&$/, '')];
@@ -899,6 +921,7 @@ async function load(){
 }
 
 /* ---------- Interactions ---------- */
+$('#sects').addEventListener('click', ev => { const b = ev.target.closest('.chip'); if (!b) return; const k = b.dataset.sect; F.sect.has(k) ? F.sect.delete(k) : F.sect.add(k); render(); cadrer(); });
 $('#chips').addEventListener('click', ev => { const b = ev.target.closest('.chip'); if (!b) return; const k = b.dataset.st; F.st.has(k) ? F.st.delete(k) : F.st.add(k); render(); });
 $('#list').addEventListener('click', ev => {
   const it = ev.target.closest('.it'); if (it) return focusItem(it.dataset.k);
@@ -915,6 +938,7 @@ $('#types').addEventListener('click', ev => {
   F.st.forEach(k => { if (!base.some(e => e.st.key === k)) F.st.delete(k); });
   if (F.com && !base.some(e => e.grp === F.com)) F.com = null;
   if (F.warn && !base.some(e => e.prec.warn)) F.warn = false;
+  if (t !== 'ent') F.sect.clear();
   render();
   cadrer();
 });
@@ -923,14 +947,15 @@ $('#filtX').addEventListener('click', () => { F.com = null; F.warn = false; rend
 // Cadre la carte sur ce qui est affiché (une seule entreprise : on zoome dessus pour voir l'épingle)
 function cadrer(){
   if (F.types.size === 2) return fitVar();
-  const pts = DATA.filter(e => match(e) && e.lat !== null && e.grp !== '~out').map(e => [e.lat, e.lon]);
+  const proche = varBounds.pad(.6);
+  const pts = DATA.filter(e => match(e) && e.lat !== null && proche.contains([e.lat, e.lon])).map(e => [e.lat, e.lon]);
   if (!pts.length) return fitVar();
   if (pts.length === 1) return map.setView(pts[0], 14);
   map.fitBounds(pts, { padding: isMobile() ? [30, 30] : [60, 60], maxZoom: 13 });
 }
 $('#list').addEventListener('click', ev => {
   if (!ev.target.closest('#toutVoir')) return;
-  F.types = new Set(['ehpad', 'ent']); F.st.clear(); F.com = null; F.warn = false; F.q = ''; $('#q').value = '';
+  F.types = new Set(['ehpad', 'ent']); F.st.clear(); F.sect.clear(); F.com = null; F.warn = false; F.q = ''; $('#q').value = '';
   render(); fitVar();
 });
 $('#refresh').addEventListener('click', load);
