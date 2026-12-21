@@ -347,7 +347,7 @@ const communes = L.geoJSON(COMMUNES, {
   pane:'communes',
   style: f => { const n = countBy.get(f.properties.i) || 0; return { color:'#040828', weight:.6, opacity:.22, fillColor:'#3d6bff', fillOpacity: shade(n) }; },
   onEachFeature: (f, l) => {
-    l.bindTooltip(() => { const n = countBy.get(f.properties.i) || 0, m = entBy.get(f.properties.i) || 0; return '<b>' + esc(f.properties.n) + '</b> — ' + [n ? n + ' EHPAD' : (m ? '' : 'aucun EHPAD'), m ? m + ' entreprise' + (m > 1 ? 's' : '') : ''].filter(Boolean).join(' · '); }, { sticky:true, className:'ctt', direction:'top', offset:[0, -8] });
+    l.bindTooltip(() => { const n = countBy.get(f.properties.i) || 0, m = entBy.get(f.properties.i) || 0; const vide = F.types.has('ehpad') ? 'aucun EHPAD' : 'aucune entreprise'; return '<b>' + esc(f.properties.n) + '</b> — ' + ([n ? n + ' EHPAD' : '', m ? m + ' entreprise' + (m > 1 ? 's' : '') : ''].filter(Boolean).join(' · ') || vide); }, { sticky:true, className:'ctt', direction:'top', offset:[0, -8] });
     l.on('click', () => { const n = (countBy.get(f.properties.i) || 0) + (entBy.get(f.properties.i) || 0); if (n) setCommune(f.properties.i); });
   },
 }).addTo(map);
@@ -485,6 +485,7 @@ function render(fresh){
   // Pastilles de statut (servent aussi de légende)
   const stc = new Map();
   base.forEach(e => { const s = stc.get(e.st.key) || { ...e.st, n:0 }; s.n++; stc.set(e.st.key, s); });
+  F.st.forEach(k => { if (!stc.has(k)) { const e = DATA.find(x => x.st.key === k); if (e) stc.set(k, { ...e.st, n:0 }); } });
   $('#chips').innerHTML = [...stc.values()].sort((a, b) => b.n - a.n).map(s =>
     '<button class="chip' + (F.st.has(s.key) ? ' on' : '') + '" data-st="' + esc(s.key) + '" style="--c:' + s.c + '"><i></i>' + esc(s.label) + ' <em>' + s.n + '</em></button>').join('');
 
@@ -553,7 +554,7 @@ function render(fresh){
       (e.type === 'ent' && F.types.size === 2 ? '<span class="tag ent">entreprise</span>' : '') +
       (e.dup.length ? '<span class="tag">doublon ×' + (e.dup.length + 1) + '</span>' : '') + '</b><small>' + esc(e.adresse || 'Adresse manquante') + '</small></span>' +
       '<em title="' + esc(e.prec.txt) + '">' + esc(e.prec.txt.split(' ')[0]) + '</em></button>').join('') + '</div>').join('')
-    : '<p class="empty">Aucun lieu ne correspond.</p>';
+    : '<p class="empty">Aucun lieu ne correspond à ces filtres.<br><button class="type" id="toutVoir" aria-pressed="true" style="margin-top:10px;display:inline-flex;padding:7px 14px">Tout réafficher</button></p>';
 }
 
 function popup(e){
@@ -822,10 +823,29 @@ $('#types').addEventListener('click', ev => {
   const b = ev.target.closest('.type'); if (!b) return;
   const t = b.dataset.type;
   F.types = new Set(t === 'tout' ? ['ehpad', 'ent'] : [t]);
+  // Statut, commune ou « à vérifier » choisis avant : on les garde seulement s'ils existent dans ce que l'on affiche
+  const base = DATA.filter(e => F.types.has(e.type));
+  F.st.forEach(k => { if (!base.some(e => e.st.key === k)) F.st.delete(k); });
+  if (F.com && !base.some(e => e.grp === F.com)) F.com = null;
+  if (F.warn && !base.some(e => e.prec.warn)) F.warn = false;
   render();
+  cadrer();
 });
 if (SOURCE_ENT) { document.querySelector('h1').textContent = 'Prospection du Var'; $('#q').placeholder = 'Rechercher un EHPAD, une entreprise, une rue…'; }
 $('#filtX').addEventListener('click', () => { F.com = null; F.warn = false; render(); fitVar(); });
+// Cadre la carte sur ce qui est affiché (une seule entreprise : on zoome dessus pour voir l'épingle)
+function cadrer(){
+  if (F.types.size === 2) return fitVar();
+  const pts = DATA.filter(e => match(e) && e.lat !== null && e.grp !== '~out').map(e => [e.lat, e.lon]);
+  if (!pts.length) return fitVar();
+  if (pts.length === 1) return map.setView(pts[0], 14);
+  map.fitBounds(pts, { padding: isMobile() ? [30, 30] : [60, 60], maxZoom: 13 });
+}
+$('#list').addEventListener('click', ev => {
+  if (!ev.target.closest('#toutVoir')) return;
+  F.types = new Set(['ehpad', 'ent']); F.st.clear(); F.com = null; F.warn = false; F.q = ''; $('#q').value = '';
+  render(); fitVar();
+});
 $('#refresh').addEventListener('click', load);
 const toggleSheet = () => { $('#panel').classList.toggle('open'); setTimeout(() => map.invalidateSize(), 300); };
 $('#grab').addEventListener('click', toggleSheet);
