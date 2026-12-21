@@ -1394,7 +1394,11 @@ $('#list').addEventListener('click', ev => {
 $('#refresh').addEventListener('click', load);
 
 /* ---------- Appli : installation sur le téléphone ---------- */
-if ('serviceWorker' in navigator && isSecureContext) navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator && isSecureContext) {
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => r.update()).catch(() => {});
+  // Nouvelle version installée : on recharge une fois pour l'afficher tout de suite
+  if (navigator.serviceWorker.controller) navigator.serviceWorker.addEventListener('controllerchange', () => { if (!window.__maj) { window.__maj = true; location.reload(); } });
+}
 let invite = null;
 addEventListener('beforeinstallprompt', ev => { ev.preventDefault(); invite = ev; $('#installer').hidden = false; });
 addEventListener('appinstalled', () => { invite = null; $('#installer').hidden = true; toast('Appli installée : elle est sur l\'écran d\'accueil.'); });

@@ -1,6 +1,6 @@
 // Appli « Prospection » : la carte se charge toujours en direct (réseau d'abord) ;
 // la dernière version reste en réserve pour s'ouvrir même sans réseau.
-const CACHE = 'prospection-v1';
+const CACHE = 'prospection-v2';
 const BASE = ['./', './manifest.webmanifest', './icones/icone-192.png', './icones/logo-blanc.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(BASE)).catch(() => {}).then(() => self.skipWaiting()));
@@ -18,7 +18,8 @@ self.addEventListener('fetch', e => {
   }
   // Sheets, tuiles, géocodage, GPS : toujours en direct, sans passer par ici
   if (u.origin !== location.origin) return;
-  e.respondWith(fetch(r).then(res => {
+  // « no-cache » : on redemande toujours au serveur s'il y a du neuf (sinon le navigateur garde l'ancienne page 10 minutes)
+  e.respondWith(fetch(r, { cache: 'no-cache' }).then(res => {
     if (res.ok) { const c = res.clone(); caches.open(CACHE).then(k => k.put(r.mode === 'navigate' ? './' : r, c)); }
     return res;
   }).catch(() => caches.match(r.mode === 'navigate' ? './' : r, { ignoreSearch: true })));
