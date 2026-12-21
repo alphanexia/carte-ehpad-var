@@ -197,6 +197,19 @@ footer button,footer a{flex:1;display:flex;align-items:center;justify-content:ce
 .pop .res span{color:#98a0b3;border-style:dashed;text-decoration:line-through}
 .pop .acts a.diag{background:#7C3AED;border-color:#7C3AED;color:#fff}
 .pop .acts a.diag:hover{background:#6a2ee0}
+.pop .gps{margin-top:12px}
+.pop .gpsrow{display:flex;gap:6px}
+.pop .gpsgo{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:44px;border:0;border-radius:10px;background:#040828;color:#fff;font:inherit;font-size:14.5px;font-weight:700;text-decoration:none;cursor:pointer;padding:0 12px}
+.pop .gpsgo:hover{background:#17255a}
+.pop .gpsgo svg{width:17px;height:17px;flex:none}
+.pop .gpsalt{flex:none;min-height:44px;padding:0 11px;border:1px solid var(--line);border-radius:10px;background:#fff;font:inherit;font-size:12.5px;font-weight:600;color:var(--ink);cursor:pointer}
+.pop .gpsalt:hover{border-color:var(--ink)}
+.pop .gpsch{margin-top:8px;padding:10px;border-radius:10px;background:#f2f5f6}
+.pop .gpsch p{margin:0 0 7px;font-size:12.5px;font-weight:700}
+.pop .gpsch .apps{display:grid;grid-template-columns:repeat(auto-fit,minmax(84px,1fr));gap:6px}
+.pop .gpsch .apps a{display:flex;align-items:center;justify-content:center;min-height:44px;padding:4px 6px;border-radius:9px;background:#fff;border:1px solid var(--line);font-size:13px;font-weight:700;color:var(--ink);text-decoration:none;text-align:center;line-height:1.2}
+.pop .gpsch .apps a:hover,.pop .gpsch .apps a.on{border-color:var(--ink)}
+.pop .gpsch small{display:block;margin-top:7px;font-size:11.5px;color:var(--mut);overflow-wrap:anywhere}
 </style>
 <main id="map" aria-label="Carte des EHPAD du Var"></main>
 <div id="toast" role="status"></div>
@@ -532,7 +545,9 @@ function render(fresh){
       m = L.marker([e.lat, e.lon], { title:e.nom, riseOnHover:true });
       m.bindTooltip(esc(e.nom), { permanent:true, direction:'right', className:'lbl' });
       m.bindPopup('', { maxWidth:330, minWidth:260, autoPanPaddingTopLeft:[20, 20], autoPanPaddingBottomRight:[20, 20] });
-      m.on('popupopen', () => onOpen(m._e, m));
+      // Sur téléphone, la fiche est un peu plus étroite et se tient à gauche des boutons de la carte
+      if (isMobile()) Object.assign(m.getPopup().options, { maxWidth:Math.min(330, innerWidth - 100), minWidth:Math.min(260, innerWidth - 100), autoPanPaddingBottomRight:[52, 20], autoPanPaddingTopLeft:[10, 20] });
+      m.on('popupopen', () => { gpsOuvert = null; m.setPopupContent(m._e.type === 'ent' ? popupEnt(m._e) : popup(m._e)); onOpen(m._e, m); });
       m.on('popupclose', () => selectItem(null));
       mk.set(e.key, m);
     }
@@ -558,6 +573,63 @@ function render(fresh){
     : '<p class="empty">Aucun lieu ne correspond à ces filtres.<br><button class="type" id="toutVoir" aria-pressed="true" style="margin-top:10px;display:inline-flex;padding:7px 14px">Tout réafficher</button></p>';
 }
 
+/* ---------- GPS : itinéraire dans l'appli du téléphone ---------- */
+const PLAT = (() => {
+  const ua = navigator.userAgent || '';
+  if (/iPad|iPhone|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return 'ios';
+  if (/Android/i.test(ua)) return 'android';
+  return 'pc';
+})();
+const GPS_APPS = {
+  apple:  { nom:'Plans',       url: d => 'https://maps.apple.com/directions?destination=' + encodeURIComponent(d.dest) + '&mode=driving' },
+  google: { nom:'Google Maps', url: d => 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(d.dest) + '&travelmode=driving&dir_action=navigate' },
+  waze:   { nom:'Waze',        url: d => 'https://waze.com/ul?' + (d.texte ? 'q=' + encodeURIComponent(d.texte) + '&' : '') + (d.pt ? 'll=' + d.pt + '&' : '') + 'navigate=yes&utm_source=alphanexia' },
+  geo:    { nom:'Autre appli', url: d => d.pt ? 'geo:' + d.pt + '?q=' + (d.texte ? encodeURIComponent(d.texte) : d.pt + '(' + encodeURIComponent(d.nom) + ')') : 'geo:0,0?q=' + encodeURIComponent(d.texte) },
+};
+const GPS_LISTE = { ios:['apple', 'google', 'waze'], android:['google', 'waze', 'geo'], pc:['google', 'waze'] }[PLAT];
+const GPS_ICO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 21 3l-7.5 18-2.3-8.2z" fill="#F2B33D"/></svg>';
+let gpsOuvert = null;
+const gpsPref = () => { const k = store.get('gps'); return GPS_LISTE.includes(k) ? k : null; };
+// Destination : l'adresse telle qu'écrite (le GPS la retrouve lui-même) ; le point de la carte si la position
+// a été posée à la main ou si l'adresse se résume à une commune.
+function gpsDest(e){
+  const pt = e.lat !== null ? e.lat.toFixed(6) + ',' + e.lon.toFixed(6) : '';
+  let adr = String(e.adresse || '').replace(/\s+/g, ' ').trim();
+  const com = e.commune && !/inconnue/i.test(e.commune) ? e.commune : '';
+  if (adr && com && !/\b\d{5}\b/.test(adr) && !norm(adr).includes(norm(com))) adr += ', ' + com;
+  const complete = /\b\d{5}\b/.test(adr) || /^\d/.test(adr) || /\b(rue|av|avenue|bd|boulevard|chemin|ch|route|rte|impasse|place|pl|allee|quai|cours|traverse|montee|lotissement|lieu-dit|zone|za|zac|zi|parc|domaine|residence|square|voie)\b/.test(norm(adr));
+  const texte = e.prec.lvl !== 'manuel' && adr && (complete || !pt) ? adr : '';
+  return { texte, pt, nom:e.nom, dest: texte || pt, vu: texte || 'point de la carte (' + pt.replace(',', ', ') + ')' };
+}
+function gpsBloc(e){
+  const d = gpsDest(e); if (!d.dest) return '';
+  const pref = gpsPref(), cible = PLAT === 'pc' ? ' target="_blank" rel="noopener"' : '';
+  const lien = (k, cls, txt) => '<a class="' + cls + '" data-app="' + k + '" href="' + esc(GPS_APPS[k].url(d)) + '"' + cible + '>' + txt + '</a>';
+  const ouvert = gpsOuvert === e.key;
+  const titre = PLAT === 'pc' ? 'Itinéraire' : 'Y aller (GPS)';
+  return '<div class="gps" data-k="' + esc(e.key) + '">' +
+    (pref ? '<div class="gpsrow">' + lien(pref, 'gpsgo', GPS_ICO + (PLAT === 'pc' ? 'Itinéraire' : 'Y aller') + ' avec ' + GPS_APPS[pref].nom) +
+            '<button type="button" class="gpsalt" aria-expanded="' + ouvert + '">Autre appli</button></div>'
+          : '<button type="button" class="gpsgo gpschoix" aria-expanded="' + ouvert + '">' + GPS_ICO + titre + '</button>') +
+    '<div class="gpsch"' + (ouvert ? '' : ' hidden') + '><p>Ouvrir l\'itinéraire dans :</p><div class="apps">' +
+      GPS_LISTE.map(k => lien(k, k === pref ? 'on' : '', esc(GPS_APPS[k].nom))).join('') + '</div>' +
+      '<small>Destination : ' + esc(d.vu) + '<br>Le choix est retenu sur cet appareil.</small></div>' +
+  '</div>';
+}
+document.addEventListener('click', ev => {
+  const t = ev.target.closest && ev.target.closest('.pop .gpsalt, .pop .gpschoix');
+  if (t) {
+    ev.preventDefault();
+    const k = t.closest('.gps').dataset.k, m = mk.get(k);
+    gpsOuvert = gpsOuvert === k ? null : k;
+    // après le clic : remplacer la fiche pendant le clic ferait croire à Leaflet à un clic sur la carte
+    if (m) setTimeout(() => m.setPopupContent(m._e.type === 'ent' ? popupEnt(m._e) : popup(m._e)), 0);
+    return;
+  }
+  const a = ev.target.closest && ev.target.closest('.pop .gps a[data-app]');
+  if (a) store.set('gps', a.dataset.app);
+}, true);
+
 function popup(e){
   const gm = e.lat !== null ? e.lat.toFixed(6) + ',' + e.lon.toFixed(6) : '';
   const rows = [['Téléphone', e.telephone ? '<a href="tel:' + esc(e.telephone.replace(/\s/g, '')) + '">' + esc(e.telephone) + '</a>' : ''],
@@ -573,9 +645,9 @@ function popup(e){
       (e.trouve ? '<small>Adresse retenue : ' + esc(e.trouve) + '</small>' : '') +
       (e.prec.warn ? '<small>Pour corriger : coller « lat, lon » dans la colonne Position manuelle du Sheets.</small>' : '') + '</div>' +
     (rows.length ? '<dl>' + rows.map(r => '<dt>' + r[0] + '</dt><dd>' + r[1] + '</dd>').join('') + '</dl>' : '') +
+    gpsBloc(e) +
     '<div class="acts">' +
-      (gm ? '<a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=' + gm + '">Itinéraire</a>' +
-            '<a target="_blank" rel="noopener" href="https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=' + gm + '">Street View</a>' +
+      (gm ? '<a target="_blank" rel="noopener" href="https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=' + gm + '">Street View</a>' +
             '<a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=' + gm + '">Google Maps</a>' : '') +
       (sheet ? '<a target="_blank" rel="noopener" href="' + esc(sheet) + '">Ligne ' + esc(e.ligne) + ' du Sheets</a>' : '') +
     '</div></div>';
@@ -609,10 +681,10 @@ function popupEnt(e){
     (res ? '<div class="res">' + res + '</div>' : '') +
     (e.prec.warn ? '<div class="prec w">' + esc(e.prec.txt) + (e.trouve ? '<small>Adresse retenue : ' + esc(e.trouve) + '</small>' : '') + '<small>Pour corriger : ajouter l\'adresse, ou coller « lat, lon » dans la colonne Position manuelle du Sheets.</small></div>' : '') +
     (rows.length ? '<dl>' + rows.map(r => '<dt>' + r[0] + '</dt><dd>' + r[1] + '</dd>').join('') + '</dl>' : '') +
+    gpsBloc(e) +
     '<div class="acts">' +
       (diag ? '<a class="diag" target="_blank" rel="noopener" href="' + esc(diag) + '">Lancer un diagnostic</a>' : '') +
-      (gm ? '<a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=' + gm + '">Itinéraire</a>' +
-            '<a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=' + gm + '">Google Maps</a>' : '') +
+      (gm ? '<a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=' + gm + '">Google Maps</a>' : '') +
       (sheet ? '<a target="_blank" rel="noopener" href="' + esc(sheet) + '">Ligne ' + esc(e.ligne) + ' du Sheets</a>' : '') +
     '</div></div>';
 }
