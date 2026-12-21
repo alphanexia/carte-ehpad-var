@@ -393,9 +393,110 @@ footer button,footer a{border-radius:13px}
   .sub{display:none}
   .kpi{padding:6px 9px}.kpi b{font-size:22px}
 }
+/* ================= Mode GO : entreprises autour de moi ================= */
+.gobtn{position:fixed;z-index:1100;top:calc(env(safe-area-inset-top, 0px) + 12px);left:12px;width:58px;height:58px;border-radius:50%;border:0;padding:0;cursor:pointer;
+  background:radial-gradient(circle at 32% 28%,#c084fc 0%,#7c3aed 45%,#4c1d95 100%);color:#fff;
+  box-shadow:0 0 0 3px #fff,0 0 0 6px #F2B33D,0 10px 24px rgba(76,29,149,.45);display:grid;place-items:center;transition:transform .15s}
+.gobtn span{font:italic 900 21px/1 Barlow,system-ui,sans-serif;letter-spacing:-.02em;text-shadow:0 2px 0 rgba(0,0,0,.25)}
+.gobtn:active{transform:scale(.93)}
+.gobtn.on{background:radial-gradient(circle at 32% 28%,#4ade80 0%,#16a34a 50%,#14532d 100%);box-shadow:0 0 0 3px #fff,0 0 0 6px #F2B33D,0 10px 24px rgba(20,83,45,.45)}
+.gobtn.on::after{content:"";position:absolute;inset:-6px;border-radius:50%;border:3px solid #4ade80;animation:goPulse 1.8s ease-out infinite;pointer-events:none}
+@keyframes goPulse{from{transform:scale(1);opacity:.9}to{transform:scale(1.55);opacity:0}}
+.gosheet{position:fixed;z-index:1200;left:8px;right:8px;bottom:calc(env(safe-area-inset-bottom, 0px) + 8px);max-height:50vh;display:flex;flex-direction:column;color:#fff;
+  border-radius:22px;border:1px solid rgba(255,255,255,.1);overflow:hidden;
+  background:radial-gradient(140% 70% at 0% 0%,rgba(22,163,74,.28),transparent 60%),linear-gradient(170deg,#1a1152 0%,#0e0b3a 55%,#090a2b 100%);
+  box-shadow:0 -10px 40px rgba(9,10,43,.38)}
+.gosheet[hidden]{display:none}
+.gopoignee{display:block;width:100%;height:16px;border:0;background:none;cursor:pointer;flex:none;position:relative}
+.gopoignee::before{content:"";position:absolute;left:50%;top:6px;width:42px;height:5px;margin-left:-21px;border-radius:9px;background:rgba(255,255,255,.28)}
+.gohead{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 14px 8px}
+.gotitre{display:flex;align-items:center;gap:10px;min-width:0}
+.gotitre b{flex:none;font:italic 900 15px/1 Barlow,system-ui,sans-serif;padding:6px 10px;border-radius:9px;background:linear-gradient(135deg,#22c55e,#15803d)}
+.gotitre span{font-size:13.5px;font-weight:600;color:#e4e1ff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gox{flex:none;width:34px;height:34px;border-radius:50%;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);color:#fff;font-size:15px;cursor:pointer}
+.gorayons{display:flex;gap:6px;padding:0 14px 8px}
+.gorayons button{flex:1;min-height:38px;border-radius:11px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.06);color:#fff;font:inherit;font-size:13.5px;font-weight:700;cursor:pointer}
+.gorayons button.on{background:#fff;color:#14123a;border-color:#fff}
+.gorayons .goctr{flex:0 0 44px;display:grid;place-items:center;color:#c4b5fd}
+.golegende{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:0 14px 8px}
+.gochip{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 10px;border-radius:99px;border:1px solid rgba(255,255,255,.12);background:transparent;color:#fff;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer}
+.gochip i{width:11px;height:11px;border-radius:50%;flex:none}
+.gochip.nv i{background:#22c55e}.gochip.dj i{background:#F2B33D}
+.gochip em{font-style:normal;color:#aaa6d6;font-variant-numeric:tabular-nums}
+.gochip.off{opacity:.45}.gochip.off em{text-decoration:line-through}
+.golegende select{margin-left:auto;max-width:46%;min-height:32px;border-radius:10px;border:1px solid rgba(255,255,255,.12);background:#1b1650;color:#fff;font:inherit;font-size:12.5px;padding:0 8px}
+.goerr{margin:0 14px 8px;padding:9px 11px;border-radius:11px;background:rgba(242,179,61,.14);border:1px solid rgba(242,179,61,.4);color:#ffe2a6;font-size:13px;line-height:1.4}
+.goliste{list-style:none;margin:0;padding:0 8px 10px;overflow:auto;flex:1;min-height:0;-webkit-overflow-scrolling:touch}
+.goliste li{margin:0}
+.goliste li.vide{padding:14px 8px;color:#aaa6d6;font-size:13.5px;text-align:center}
+.goliste button{display:flex;align-items:center;gap:11px;width:100%;padding:9px 8px;border:0;border-radius:12px;background:transparent;color:#fff;text-align:left;font:inherit;cursor:pointer}
+.goliste button:hover,.goliste button:focus-visible{background:rgba(255,255,255,.07)}
+.goliste button i{flex:none;width:14px;height:14px;border-radius:50%;box-shadow:0 0 0 2px rgba(255,255,255,.85)}
+.goliste button.nv i{background:#22c55e}.goliste button.dj i{background:#F2B33D}
+.goliste button span{flex:1;min-width:0}
+.goliste b{display:block;font-size:14px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.goliste small{display:block;font-size:12px;color:#aaa6d6;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.goliste em{flex:none;font-style:normal;font-size:12.5px;font-weight:700;color:#d9ccff;font-variant-numeric:tabular-nums}
+.gosheet.mini .golegende,.gosheet.mini .goliste{display:none}
+/* Pastilles sur la carte */
+.gopin{background:none;border:0}
+.gopin div{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;border:3px solid #fff;box-shadow:0 3px 10px rgba(9,10,43,.45);transition:transform .15s}
+.gopin.nv div{background:#16a34a}
+.gopin.dj div{background:#F2B33D}
+.gopin div i{font-style:normal;font:900 14px/1 system-ui,sans-serif;color:#fff}
+.gopin.nv div i::before{content:"+"}
+.gopin.dj div i::before{content:"✓";color:#3b2a00}
+.gopin:hover div{transform:scale(1.15)}
+.gome{width:18px;height:18px}
+/* Fiche d'une entreprise du catalogue */
+.pop .gost{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;padding:3px 10px;border-radius:99px}
+.pop .gost.nv{background:#dcfce7;color:#166534}
+.pop .gost.dj{background:#fff3cf;color:#8a5a00}
+.pop .goajout{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:12px;min-height:46px;border-radius:13px;border:0;font:inherit;font-size:14.5px;font-weight:800;color:#fff;cursor:pointer;
+  background:linear-gradient(135deg,#22c55e,#15803d);box-shadow:0 8px 18px rgba(21,128,61,.3)}
+.pop .goajout.voir{background:linear-gradient(135deg,#F2B33D,#d18f12);color:#2b1d00;box-shadow:0 8px 18px rgba(209,143,18,.3)}
+.pop .goajout:disabled{opacity:.6;cursor:wait}
+.pop .gonote{margin:10px 0 0;font-size:12.5px;color:var(--mut)}
+@media (max-width:760px){
+  body.go-on #panel{display:none}
+}
+@media (min-width:761px){
+  .gobtn{top:18px;left:420px}
+  .gosheet{left:420px;right:auto;top:88px;bottom:auto;width:350px;max-height:calc(100vh - 108px)}
+  .gopoignee{display:none}
+  .gohead{padding-top:14px}
+  .gosheet.mini .golegende{display:flex}.gosheet.mini .goliste{display:block}
+}
 </style>
 <main id="map" aria-label="Carte de prospection"></main>
 <div id="toast" role="status"></div>
+<button type="button" id="goBtn" class="gobtn" aria-pressed="false" title="Mode GO : les entreprises autour de moi" aria-label="Mode GO : les entreprises autour de moi"><span>GO</span></button>
+<section id="goSheet" class="gosheet" aria-label="Entreprises autour de moi" hidden>
+  <button type="button" class="gopoignee" id="goPoignee" aria-label="Agrandir ou réduire la liste"></button>
+  <div class="gohead">
+    <div class="gotitre"><b>GO</b><span id="goEtat">Localisation en cours…</span></div>
+    <button type="button" class="gox" id="goFermer" aria-label="Quitter le mode GO">✕</button>
+  </div>
+  <div class="gorayons" id="goRayons"><button type="button" data-r="500">500 m</button><button type="button" data-r="1000">1 km</button><button type="button" data-r="2000">2 km</button><button type="button" class="goctr" id="goCentrer" title="Recentrer sur moi" aria-label="Recentrer sur moi"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/><path d="M12 1v3M12 20v3M1 12h3M20 12h3"/></svg></button></div>
+  <div class="golegende">
+    <button type="button" class="gochip nv" id="goNv"><i></i>À prospecter <em id="goNbNv">0</em></button>
+    <button type="button" class="gochip dj" id="goDj"><i></i>Déjà suivies <em id="goNbDj">0</em></button>
+    <select id="goCat" aria-label="Catégorie"><option value="">Toutes catégories</option></select>
+  </div>
+  <p class="goerr" id="goErr" role="alert" hidden></p>
+  <ul class="goliste" id="goListe"></ul>
+</section>
+<div class="admodal" id="goModal" aria-hidden="true">
+  <form class="adcard" id="goJetonForm" role="dialog" aria-modal="true" aria-labelledby="goJetonTitre" novalidate>
+    <div class="adhead"><span class="adlogo">MODE GO</span><button type="button" class="adclose" id="goJetonX" aria-label="Fermer">✕</button></div>
+    <h2 id="goJetonTitre">Code d'ajout du catalogue</h2>
+    <p class="adsub">Demandé une seule fois sur cet appareil. C'est le code « k= » des liens ➕ Ajouter de l'onglet Catalogue (tu peux coller un lien ➕ entier).</p>
+    <div class="admdp"><label for="goJetonIn">Code</label><input id="goJetonIn" type="text" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+    <p class="aderr" id="goJetonErr" role="alert"></p>
+    <button class="adgo" type="submit">Ajouter l'entreprise</button>
+  </form>
+</div>
+
 <div class="admodal" id="adModal" aria-hidden="true">
   <form class="adcard" id="adForm" role="dialog" aria-modal="true" aria-labelledby="adTitre" novalidate>
     <div class="adhead"><span class="adlogo">ALPHADIAG</span><button type="button" class="adclose" id="adFermer" aria-label="Fermer">✕</button></div>
@@ -435,6 +536,9 @@ const CONFIG = {
   SHEET_ENTREPRISES_URL: 'https://docs.google.com/spreadsheets/d/15q7aenF5s5btTFuQWgAh8dfnwayBscsljgznBMwL6yY/edit?gid=696164252#gid=696164252',
   // AlphaDiag intégré : adresse des webhooks n8n (bouton « Lancer un diagnostic » d'une entreprise).
   N8N_DIAG: 'https://n8n.srv1181147.hstgr.cloud/webhook/alphadiag',
+  // Mode GO : onglet « Catalogue » du même Sheets (gid) et lien d'ajout n8n du catalogue
+  CATALOGUE_GID: '7300001',
+  N8N_CATALOGUE: 'https://n8n.srv1181147.hstgr.cloud/webhook/catalogue/ajouter',
 };
 /* ===================================================================== */
 
@@ -1057,6 +1161,282 @@ function adTag(e){
   const d = AD && e.type === 'ent' && diagDe(e); if (!d) return '';
   return d.statut === 'termine' ? '<span class="tag diag ok">diag ✓</span>' : d.statut === 'en_cours' ? '<span class="tag diag">diag…</span>' : '';
 }
+
+/* ---------- Mode GO : les entreprises du catalogue autour de moi ----------
+   Le téléphone donne sa position ; la carte lit dans l'onglet « Catalogue » du Sheets
+   (colonnes Lat / Lon remplies par n8n à partir de l'Insee) les entreprises de la zone, et les
+   compare à l'onglet Entreprises : or = déjà dans nos entreprises, vert = à prospecter.
+   « ➕ Ajouter » passe par le webhook n8n du catalogue (même chose que le lien du Sheets). */
+const GO_SID = (SOURCE_ENT.match(/\/spreadsheets\/d\/([\w-]{20,})/) || [])[1] || '';
+const GO_GID = String(qs.get('catalogue') || CONFIG.CATALOGUE_GID || '7300001');
+const GO_AJOUT = String(qs.get('ajout') || CONFIG.N8N_CATALOGUE || '').trim();
+const GO_RAYONS = [[500, '500 m'], [1000, '1 km'], [2000, '2 km']];
+const GO = { on:false, watch:null, pos:null, acc:0, r:+(store.get('go:r') || 500), zone:null, items:[], cat:'', voir:{ nv:true, dj:true },
+  ajouts:store.get('go:ajouts') || {}, jeton:store.get('go:jeton') || '', charge:0, err:'', premier:true, enCours:null };
+const goCouche = L.layerGroup();
+const goMoi = L.layerGroup();
+const goMk = new Map();
+let goCercle = null;
+
+const goDist = d => d < 1000 ? Math.round(d / 10) * 10 + ' m' : (d / 1000).toFixed(1).replace('.', ',') + ' km';
+const goSiren = s => String(s || '').replace(/\D/g, '').slice(0, 9);
+// Entreprises déjà suivies (onglet Entreprises) : par SIREN, sinon par nom
+function goSuivies(){
+  const sir = new Map(), noms = new Map();
+  (ENT_ROWS || []).forEach(r => { const s = goSiren(r.siren); if (s.length === 9) sir.set(s, r); if (r.nom) noms.set(norm(r.nom), r); });
+  return { sir, noms };
+}
+function goEtat(x, s){
+  const r = s.sir.get(x.siren) || s.noms.get(norm(x.nom)) || s.noms.get(norm(x.court));
+  if (r) return { dj:true, ligne:r.ligne, nomEnt:r.nom };
+  const a = GO.ajouts[x.siret] || GO.ajouts[x.siren];
+  if (a) return { dj:true, ligne:a.ligne || null, nomEnt:a.nom || x.court, local:true };
+  return { dj:false };
+}
+// Lecture d'une zone du Catalogue (requête Google « gviz » : seules les lignes de la zone reviennent)
+async function goLire(lat, lon, r){
+  const dLat = r / 111320, dLon = r / (111320 * Math.cos(lat * Math.PI / 180));
+  const f = v => v.toFixed(6);
+  const q = 'select * where N >= ' + f(lat - dLat) + ' and N <= ' + f(lat + dLat) + ' and O >= ' + f(lon - dLon) + ' and O <= ' + f(lon + dLon) + ' limit 4000';
+  const u = tqx => 'https://docs.google.com/spreadsheets/d/' + GO_SID + '/gviz/tq?tqx=' + tqx + '&headers=1&gid=' + GO_GID + '&tq=' + encodeURIComponent(q) + '&t=' + Date.now();
+  let j;
+  try {
+    const rep = await fetch(u('out:json')); if (!rep.ok) throw new Error('Sheets ' + rep.status);
+    const t = await rep.text();
+    j = JSON.parse(t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1));
+  } catch (e) {
+    if (!(e instanceof TypeError)) throw e;
+    j = await goJsonp(u);   // navigateur qui bloque la lecture directe : même requête par <script>
+  }
+  if (j.status === 'error') {
+    const m = ((j.errors || [])[0] || {}).detailed_message || ((j.errors || [])[0] || {}).message || '';
+    throw new Error(/\[(N|O)\]|does not exist|n'existe pas|not numbers|pas des nombres/i.test(m) ? 'sans-gps' : m || 'requête refusée');
+  }
+  const cols = (j.table.cols || []).map(c => norm(c.label || c.id));
+  const ix = n => cols.findIndex(c => c === n || c.startsWith(n));
+  const I = { nom:ix('entreprise'), cat:ix('categorie'), act:ix('activite'), forme:ix('forme'), eff:ix('effectif'), crea:ix('creation'), adr:ix('adresse'), cp:ix('code postal'), ville:ix('ville'), siret:ix('siret'), etat:ix('etat'), lat:ix('lat'), lon:ix('lon') };
+  const val = (c, i) => { if (i < 0 || !c[i]) return ''; const v = c[i].v; return v == null ? '' : typeof v === 'number' && i !== I.lat && i !== I.lon ? String(v) : v; };
+  return (j.table.rows || []).map(row => {
+    const c = row.c || [];
+    const lat = parseFloat(String(val(c, I.lat)).replace(',', '.')), lon = parseFloat(String(val(c, I.lon)).replace(',', '.'));
+    const siret = String(val(c, I.siret)).replace(/\D/g, '');
+    const nom = String(val(c, I.nom)).trim();
+    return { siret, siren: siret.slice(0, 9), nom, court: nom.replace(/\s*\(.*\)\s*$/, ''), cat: String(val(c, I.cat)), act: String(val(c, I.act)), forme: String(val(c, I.forme)),
+      eff: String(val(c, I.eff)), crea: String(val(c, I.crea)), adr: String(val(c, I.adr)), cp: String(val(c, I.cp)), ville: String(val(c, I.ville)),
+      etat: String(val(c, I.etat) || 'Actif'), lat, lon };
+  }).filter(x => x.nom && isFinite(x.lat) && isFinite(x.lon) && !/^ferm/i.test(norm(x.etat)));
+}
+
+function goJsonp(u){
+  return new Promise((ok, ko) => {
+    const nom = '__goRep' + Date.now(), sc = document.createElement('script');
+    const fin = () => { delete window[nom]; sc.remove(); clearTimeout(minuteur); };
+    const minuteur = setTimeout(() => { fin(); ko(new Error('Sheets ne répond pas')); }, 20000);
+    window[nom] = d => { fin(); ok(d); };
+    sc.onerror = () => { fin(); ko(new Error('Sheets injoignable')); };
+    sc.src = u('out:json;responseHandler:' + nom); document.head.appendChild(sc);
+  });
+}
+function goDessinerBouton(){ $('#goBtn').classList.toggle('on', GO.on); $('#goBtn').setAttribute('aria-pressed', GO.on); }
+function goOuvrir(){
+  if (!GO_SID) { toast('Mode GO : le lien du Sheets Entreprises manque.'); return; }
+  if (!navigator.geolocation) { toast('Ce navigateur ne donne pas la position.'); return; }
+  GO.on = true; GO.premier = true; GO.err = ''; goDessinerBouton();
+  document.body.classList.add('go-on');
+  $('#goSheet').hidden = false; $('#goSheet').classList.remove('mini');
+  if (isMobile()) $('#panel').classList.remove('open');
+  goCouche.addTo(map); goMoi.addTo(map);
+  goRendre();
+  GO.watch = navigator.geolocation.watchPosition(goPosition, goErreurPos, { enableHighAccuracy:true, maximumAge:10000, timeout:20000 });
+}
+function goFermer(){
+  GO.on = false; goDessinerBouton(); document.body.classList.remove('go-on');
+  if (GO.watch !== null) navigator.geolocation.clearWatch(GO.watch);
+  GO.watch = null; GO.zone = null; GO.items = []; GO.pos = null; GO.vu = null; GO.liste = ''; GO.opts = '';
+  goCouche.clearLayers(); goMoi.clearLayers(); goMk.clear(); goCercle = null;
+  map.removeLayer(goCouche); map.removeLayer(goMoi);
+  $('#goSheet').hidden = true;
+}
+function goErreurPos(e){
+  if (!GO.on) return;
+  GO.err = e && e.code === 1 ? 'Localisation refusée : autorise la position pour ce site dans les réglages du téléphone.' : 'Position introuvable pour l\'instant… (GPS, réseau)';
+  goRendre();
+}
+function goCadrer(){
+  if (!GO.pos || !goCercle) return;
+  const h = isMobile() ? $('#goSheet').offsetHeight : 0, w = isMobile() ? 0 : $('#goSheet').getBoundingClientRect().right;
+  map.flyToBounds(goCercle.getBounds(), { paddingTopLeft:[(w || 0) + 20, 70], paddingBottomRight:[20, h + 20], maxZoom:18, duration:.8 });
+}
+function goPosition(p){
+  if (!GO.on) return;
+  const ll = L.latLng(p.coords.latitude, p.coords.longitude);
+  GO.pos = ll; GO.acc = p.coords.accuracy || 0; GO.err = '';
+  goMoi.clearLayers();
+  L.circle(ll, { radius:GO.acc, color:'#1a73e8', weight:1, fillOpacity:.08, interactive:false }).addTo(goMoi);
+  goCercle = L.circle(ll, { radius:GO.r, color:'#7C3AED', weight:2, dashArray:'6 6', fillColor:'#7C3AED', fillOpacity:.05, interactive:false }).addTo(goMoi);
+  L.marker(ll, { icon:L.divIcon({ className:'', html:'<div class="me gome"></div>', iconSize:[18, 18], iconAnchor:[9, 9] }), interactive:false, zIndexOffset:3000 }).addTo(goMoi);
+  const loin = !GO.zone || ll.distanceTo(GO.zone.c) > GO.zone.r * .3 || GO.r * 1.35 > GO.zone.r;
+  if (loin) goCharger();
+  else if (!GO.vu || ll.distanceTo(GO.vu) > 8) { GO.vu = ll; goRendre(); }
+  if (GO.premier) { GO.premier = false; goCadrer(); }
+}
+async function goCharger(){
+  if (!GO.pos || GO.enCours) return;
+  const c = GO.pos, r = Math.round(GO.r * 1.35);
+  const n = ++GO.charge; GO.enCours = true; GO.err = ''; goRendre();
+  try {
+    const liste = await goLire(c.lat, c.lng, r);
+    if (n !== GO.charge || !GO.on) return;
+    GO.items = liste; GO.zone = { c, r };
+  } catch (e) {
+    console.error(e);
+    GO.err = e.message === 'sans-gps' ? 'Le Catalogue n\'a pas encore les positions GPS : relance l\'import du catalogue dans n8n (colonnes Lat / Lon).'
+      : 'Lecture du Catalogue impossible (' + e.message + '). Le Sheets doit être partagé « tous les utilisateurs disposant du lien ».';
+  } finally { if (n === GO.charge) GO.enCours = null; goRendre(); }
+  // la position a pu bouger pendant la lecture
+  if (GO.on && GO.pos && GO.zone && GO.pos.distanceTo(GO.zone.c) > GO.zone.r * .3) goCharger();
+}
+
+function goVisibles(){
+  if (!GO.pos) return [];
+  const s = goSuivies();
+  return GO.items.map(x => ({ x, d:GO.pos.distanceTo([x.lat, x.lon]), e:goEtat(x, s) }))
+    .filter(o => o.d <= GO.r).sort((a, b) => a.d - b.d);
+}
+function goRendre(){
+  if (!GO.on) return;
+  const tous = goVisibles();
+  const parCat = tous.filter(o => !GO.cat || o.x.cat === GO.cat);
+  const vus = parCat.filter(o => (o.e.dj ? GO.voir.dj : GO.voir.nv));
+  const nDj = parCat.filter(o => o.e.dj).length, nNv = parCat.length - nDj;
+  // en-tête
+  $('#goEtat').textContent = GO.err ? '' : !GO.pos ? 'Localisation en cours…' : GO.enCours && !GO.zone ? 'Lecture du catalogue…'
+    : parCat.length + ' entreprise' + (parCat.length > 1 ? 's' : '') + ' à moins de ' + GO_RAYONS.find(r => r[0] === GO.r)[1] + (GO.acc > 80 ? ' · précision ±' + Math.round(GO.acc) + ' m' : '');
+  $('#goErr').textContent = GO.err; $('#goErr').hidden = !GO.err;
+  $('#goRayons').querySelectorAll('[data-r]').forEach(b => b.classList.toggle('on', +b.dataset.r === GO.r));
+  $('#goNv').classList.toggle('off', !GO.voir.nv); $('#goDj').classList.toggle('off', !GO.voir.dj);
+  $('#goNbNv').textContent = nNv; $('#goNbDj').textContent = nDj;
+  const cats = [...new Set(tous.map(o => o.x.cat).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'fr'));
+  const opts = '<option value="">Toutes catégories</option>' + cats.map(c => '<option' + (c === GO.cat ? ' selected' : '') + '>' + esc(c) + '</option>').join('');
+  if (opts !== GO.opts) { GO.opts = opts; $('#goCat').innerHTML = opts; }
+  // liste
+  const liste = vus.length ? vus.slice(0, 300).map(o => '<li><button type="button" data-s="' + esc(o.x.siret) + '" class="' + (o.e.dj ? 'dj' : 'nv') + '">' +
+      '<i></i><span><b>' + esc(o.x.court || o.x.nom) + '</b><small>' + esc([o.x.cat, o.x.act.replace(/\s*\([\w.]+\)$/, '')].filter(Boolean).join(' · ')) + '</small></span>' +
+      '<em>' + goDist(o.d) + '</em></button></li>').join('')
+    : '<li class="vide">' + (GO.err ? '' : !GO.pos || (GO.enCours && !GO.zone) ? 'Un instant…' : tous.length ? 'Rien avec ces filtres.' : 'Aucune entreprise du catalogue dans ce rayon. Essaie un rayon plus grand.') + '</li>';
+  if (liste !== GO.liste) { GO.liste = liste; $('#goListe').innerHTML = liste; }
+  // carte
+  const garder = new Set(vus.map(o => o.x.siret));
+  for (const [k, m] of goMk) if (!garder.has(k)) { goCouche.removeLayer(m); goMk.delete(k); }
+  vus.forEach(o => {
+    const cls = 'gopin ' + (o.e.dj ? 'dj' : 'nv');
+    let m = goMk.get(o.x.siret);
+    if (!m) {
+      m = L.marker([o.x.lat, o.x.lon], { icon:L.divIcon({ className:cls, html:'<div><i></i></div>', iconSize:[26, 26], iconAnchor:[13, 13], popupAnchor:[0, -12] }), zIndexOffset:o.e.dj ? 500 : 1000 });
+      m.bindPopup('', { maxWidth:330, minWidth:260, autoPanPaddingTopLeft:[20, 80], autoPanPaddingBottomRight:[20, isMobile() ? 260 : 20] });
+      m.on('popupopen', () => m.setPopupContent(goFiche(m._go)));
+      goMk.set(o.x.siret, m); m.addTo(goCouche);
+    } else if (m._cls !== cls) m.setIcon(L.divIcon({ className:cls, html:'<div><i></i></div>', iconSize:[26, 26], iconAnchor:[13, 13], popupAnchor:[0, -12] }));
+    const sig = cls + '|' + Math.round(o.d / 10) + '|' + (o.e.ligne || '') + '|' + (GO.ajoutEnCours === o.x.siret);
+    m._cls = cls; m._go = o;
+    if (m.isPopupOpen() && m._sig !== sig) m.setPopupContent(goFiche(o));
+    m._sig = sig;
+  });
+  if (goCercle) goCercle.setRadius(GO.r);
+}
+// Objet au format des fiches de la carte (pour le bloc « Y aller »)
+const goLieu = x => ({ key:'go|' + x.siret, nom:x.court || x.nom, lat:x.lat, lon:x.lon, adresse:[x.adr, [x.cp, x.ville].filter(Boolean).join(' ')].filter(Boolean).join(', '), commune:x.ville, prec:{ lvl:'insee', ok:true } });
+function goFiche(o){
+  const x = o.x, e = o.e, attente = GO.ajoutEnCours === x.siret;
+  const rows = [['Activité', esc(x.act)], ['Forme', esc(x.forme)], ['Effectif', esc(x.eff)], ['Création', esc(x.crea)], ['SIRET', esc(x.siret.replace(/^(\d{3})(\d{3})(\d{3})(\d{5})$/, '$1 $2 $3 $4'))]].filter(r => r[1]);
+  const ent = e.dj ? DATA.find(d => d.type === 'ent' && ((goSiren(d.siren) && goSiren(d.siren) === x.siren) || norm(d.nom) === norm(e.nomEnt || ''))) : null;
+  return '<div class="pop gofiche">' +
+    '<span class="gost ' + (e.dj ? 'dj' : 'nv') + '">' + (e.dj ? '✓ Déjà dans mes entreprises' + (e.ligne ? ' · ligne ' + e.ligne : '') : 'À prospecter') + '</span>' +
+    (x.cat ? '<span class="ent">' + esc(x.cat) + '</span>' : '') +
+    '<h3>' + esc(x.court || x.nom) + '</h3>' +
+    (x.court && x.court !== x.nom ? '<p class="com">' + esc(x.nom) + '</p>' : '') +
+    '<p class="adr">' + esc([x.adr, [x.cp, x.ville].filter(Boolean).join(' ')].filter(Boolean).join(', ')) + '</p>' +
+    '<p class="com">À ' + goDist(o.d) + ' de moi</p>' +
+    (rows.length ? '<dl>' + rows.map(r => '<dt>' + r[0] + '</dt><dd>' + r[1] + '</dd>').join('') + '</dl>' : '') +
+    (e.dj ? (ent ? '<button type="button" class="goajout voir" data-voir="' + esc(ent.key) + '">Ouvrir sa fiche entreprise</button>' : e.local ? '<p class="gonote">Ajoutée depuis cet appareil : elle apparaîtra sur la carte au prochain rafraîchissement.</p>' : '')
+      : '<button type="button" class="goajout" data-ajout="' + esc(x.siret) + '"' + (attente ? ' disabled' : '') + '>' + (attente ? 'Ajout en cours…' : '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Ajouter à mes entreprises') + '</button>') +
+    gpsBloc(goLieu(x)) +
+  '</div>';
+}
+
+// Code d'ajout du catalogue (le « k » des liens ➕ du Sheets), demandé une fois par appareil
+function goDemanderJeton(){
+  return new Promise(res => {
+    const m = $('#goModal'); m.classList.add('ouvert'); m.setAttribute('aria-hidden', 'false');
+    $('#goJetonErr').textContent = ''; const inp = $('#goJetonIn'); inp.value = ''; setTimeout(() => inp.focus(), 50);
+    const fin = v => { m.classList.remove('ouvert'); m.setAttribute('aria-hidden', 'true'); $('#goJetonForm').onsubmit = null; $('#goJetonX').onclick = null; res(v); };
+    $('#goJetonForm').onsubmit = ev => { ev.preventDefault(); const v = inp.value.trim().replace(/^.*[?&]k=([^&#]+).*$/, '$1'); if (!v) { $('#goJetonErr').textContent = 'Colle le code.'; return; } fin(decodeURIComponent(v)); };
+    $('#goJetonX').onclick = () => fin('');
+  });
+}
+async function goAjouter(siret){
+  const o = goVisibles().find(v => v.x.siret === siret); if (!o) return;
+  if (!GO_AJOUT) { toast('Adresse n8n du catalogue manquante (CONFIG.N8N_CATALOGUE).'); return; }
+  if (!GO.jeton) { GO.jeton = await goDemanderJeton(); if (!GO.jeton) return; }
+  GO.ajoutEnCours = siret; goRendre();
+  const u = GO_AJOUT + (GO_AJOUT.includes('?') ? '&' : '?') + 's=' + siret + '&k=' + encodeURIComponent(GO.jeton) + '&format=json';
+  let d = null;
+  try {
+    const r = await fetch(u, { cache:'no-store' });
+    d = await r.json();
+  } catch (e) {
+    // n8n injoignable en direct (ancienne version du workflow) : on ouvre la page de confirmation habituelle
+    window.open(u.replace('&format=json', ''), '_blank', 'noopener');
+    d = { ok:true, deja:false, message:'Ajout envoyé (confirmation dans l\'onglet ouvert).' };
+  } finally { GO.ajoutEnCours = null; }
+  if (d && d.ok) {
+    GO.ajouts[siret] = { ligne:d.ligne || null, nom:d.entreprise || o.x.court, t:Date.now() };
+    store.set('go:ajouts', GO.ajouts);
+    toast((d.deja ? 'ℹ️ ' : '✅ ') + (d.message || 'Ajoutée.'));
+    setTimeout(() => { if (typeof load === 'function') load(); }, 2500);
+  } else {
+    if (d && /invalide|expir/i.test(d.message || '')) { GO.jeton = ''; store.set('go:jeton', ''); toast('Code d\'ajout refusé : vérifie-le et réessaie.'); }
+    else toast('⚠️ ' + ((d && d.message) || 'Ajout impossible.'));
+  }
+  if (d && d.ok) store.set('go:jeton', GO.jeton);
+  goRendre();
+}
+
+// ---------- Interactions ----------
+$('#goBtn').addEventListener('click', () => GO.on ? goFermer() : goOuvrir());
+$('#goFermer').addEventListener('click', goFermer);
+$('#goPoignee').addEventListener('click', () => $('#goSheet').classList.toggle('mini'));
+$('#goRayons').addEventListener('click', ev => {
+  const b = ev.target.closest('button'); if (!b) return;
+  if (b.id === 'goCentrer') { goCadrer(); return; }
+  GO.r = +b.dataset.r; store.set('go:r', GO.r);
+  if (goCercle) goCercle.setRadius(GO.r);
+  if (!GO.zone || GO.r * 1.35 > GO.zone.r) goCharger(); else goRendre();
+  goCadrer();
+});
+$('#goNv').addEventListener('click', () => { GO.voir.nv = !GO.voir.nv || !GO.voir.dj; if (!GO.voir.nv && !GO.voir.dj) GO.voir.dj = true; goRendre(); });
+$('#goDj').addEventListener('click', () => { GO.voir.dj = !GO.voir.dj || !GO.voir.nv; if (!GO.voir.nv && !GO.voir.dj) GO.voir.nv = true; goRendre(); });
+$('#goCat').addEventListener('change', ev => { GO.cat = ev.target.value; goRendre(); });
+$('#goListe').addEventListener('click', ev => {
+  const b = ev.target.closest('button[data-s]'); if (!b) return;
+  const m = goMk.get(b.dataset.s); if (!m) return;
+  if (isMobile()) $('#goSheet').classList.add('mini');
+  setTimeout(() => { map.flyTo(m.getLatLng(), Math.max(map.getZoom(), 17.5), { duration:.6 }); map.once('moveend', () => m.openPopup()); }, isMobile() ? 220 : 0);
+});
+document.addEventListener('click', ev => {
+  if (!GO.on) return;
+  const a = ev.target.closest && ev.target.closest('.pop .goajout[data-ajout]');
+  if (a) { ev.preventDefault(); goAjouter(a.dataset.ajout); return; }
+  const v = ev.target.closest && ev.target.closest('.pop .goajout[data-voir]');
+  if (v) { ev.preventDefault(); map.closePopup(); focusItem(v.dataset.voir); return; }
+  // bloc « Y aller » d'une fiche GO : « Autre appli »
+  const t = ev.target.closest && ev.target.closest('.pop.gofiche .gpsalt, .pop.gofiche .gpschoix');
+  if (t) { const k = t.closest('.gps').dataset.k.slice(3), m = goMk.get(k); if (m) setTimeout(() => m.setPopupContent(goFiche(m._go)), 0); }
+}, true);
+// Les entreprises suivies changent (rafraîchissement du Sheets) : les couleurs suivent
+setInterval(() => { if (GO.on && !document.hidden) goRendre(); }, 15000);
+// Lien direct : ?go=1 ouvre le mode GO
+if (qs.get('go') === '1') setTimeout(goOuvrir, 400);
 
 /* ---------- GPS : itinéraire dans l'appli du téléphone ---------- */
 const PLAT = (() => {
