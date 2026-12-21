@@ -1210,7 +1210,7 @@ async function goLire(lat, lon, r){
   }
   if (j.status === 'error') {
     const m = ((j.errors || [])[0] || {}).detailed_message || ((j.errors || [])[0] || {}).message || '';
-    throw new Error(/\[(N|O)\]|does not exist|n'existe pas|not numbers|pas des nombres/i.test(m) ? 'sans-gps' : m || 'requête refusée');
+    throw new Error(/NO_COLUMN|\[(N|O)\]|does not exist|n'existe pas|not numbers|pas des nombres/i.test(m) ? 'sans-gps' : m || 'requête refusée');
   }
   const cols = (j.table.cols || []).map(c => norm(c.label || c.id));
   const ix = n => cols.findIndex(c => c === n || c.startsWith(n));
@@ -1290,7 +1290,7 @@ async function goCharger(){
     GO.items = liste; GO.zone = { c, r };
   } catch (e) {
     console.error(e);
-    GO.err = e.message === 'sans-gps' ? 'Le Catalogue n\'a pas encore les positions GPS : relance l\'import du catalogue dans n8n (colonnes Lat / Lon).'
+    GO.err = e.message === 'sans-gps' ? 'Le Catalogue n\'a pas encore les positions GPS (colonnes Lat / Lon). Remplace le workflow Catalogue PACA dans n8n par la dernière version : il refait l\'import avec les positions.'
       : 'Lecture du Catalogue impossible (' + e.message + '). Le Sheets doit être partagé « tous les utilisateurs disposant du lien ».';
   } finally { if (n === GO.charge) GO.enCours = null; goRendre(); }
   // la position a pu bouger pendant la lecture
