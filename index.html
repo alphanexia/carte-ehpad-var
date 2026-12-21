@@ -692,10 +692,10 @@ const ABSENT = /^(aucun|aucune|non|no|none|n\/?a|-+|—|x|n'?existe pas|pas de c
 const https = v => /^https?:\/\//i.test(v) ? v : 'https://' + v.replace(/^\/+/, '');
 const RESEAUX = [
   ['site', 'Site web', v => https(v)],
-  ['facebook', 'Facebook', v => /facebook\.com|fb\.com/i.test(v) ? https(v) : 'https://www.facebook.com/' + v.replace(/^@/, '')],
-  ['instagram', 'Instagram', v => /instagram\.com/i.test(v) ? https(v) : 'https://www.instagram.com/' + v.replace(/^@/, '').trim() + '/'],
-  ['tiktok', 'TikTok', v => /tiktok\.com/i.test(v) ? https(v) : 'https://www.tiktok.com/@' + v.replace(/^@/, '').trim()],
-  ['youtube', 'YouTube', v => /youtube\.com|youtu\.be/i.test(v) ? https(v) : 'https://www.youtube.com/@' + v.replace(/^@/, '').trim()],
+  ['facebook', 'Facebook', v => /facebook\.com|fb\.com/i.test(v) ? https(v) : 'https://www.facebook.com/' + v.replace(/^@/, '').replace(/\s+/g, '')],
+  ['instagram', 'Instagram', v => /instagram\.com/i.test(v) ? https(v) : 'https://www.instagram.com/' + v.replace(/^@/, '').replace(/\s+/g, '') + '/'],
+  ['tiktok', 'TikTok', v => /tiktok\.com/i.test(v) ? https(v) : 'https://www.tiktok.com/@' + v.replace(/^@/, '').replace(/\s+/g, '')],
+  ['youtube', 'YouTube', v => /youtube\.com|youtu\.be/i.test(v) ? https(v) : 'https://www.youtube.com/@' + v.replace(/^@/, '').replace(/\s+/g, '')],
 ];
 function popupEnt(e){
   const gm = e.lat !== null ? e.lat.toFixed(6) + ',' + e.lon.toFixed(6) : '';
