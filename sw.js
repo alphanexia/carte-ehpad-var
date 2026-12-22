@@ -1,6 +1,6 @@
 // Appli « Prospection » : la carte se charge toujours en direct (réseau d'abord) ;
 // la dernière version reste en réserve pour s'ouvrir même sans réseau.
-const CACHE = 'prospection-v5';
+const CACHE = 'prospection-v6';
 const BASE = ['./', './manifest.webmanifest', './icones/icone-192.png', './icones/logo-blanc.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(BASE)).catch(() => {}).then(() => self.skipWaiting()));
