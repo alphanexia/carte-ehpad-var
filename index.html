@@ -114,8 +114,11 @@ footer{flex-wrap:wrap}
     <input id="q" type="search" placeholder="Rechercher un EHPAD, une rue, une commune…" autocomplete="off">
     <div class="villes"><select id="ville" aria-label="Choisir une ville"><option value="">Toutes les villes</option></select></div>
     <div class="types" id="types" role="group" aria-label="Afficher" hidden></div>
+    <div class="chips cats" id="cats" hidden></div>
     <div class="chips" id="chips"></div>
     <div class="chips sects" id="sects" hidden></div>
+    <div class="vue"><button type="button" class="fbtn" id="ouvrirFiltres"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18l-7 8.5V19l-4 2v-7.5z"/></svg>Filtres <em class="nbFiltres" hidden></em></button>
+      <div class="coul" role="group" aria-label="Couleur des épingles"><span>Couleurs</span><button type="button" data-coul="cat">Catégorie</button><button type="button" data-coul="st">Statut</button></div></div>
     <div class="filt" id="filt"><span id="filtTxt"></span><button id="filtX">Tout afficher</button></div>
   </div>
   <div class="list" id="list"><p class="empty">Chargement des établissements…</p></div>
@@ -473,9 +476,213 @@ footer button,footer a{border-radius:13px}
   .gosheet.mini .golegende{display:flex}.gosheet.mini .goliste{display:block}
 }
 .gorayons .goctr.on{background:#22c55e;border-color:#22c55e;color:#fff}
+/* ================= Catégories : pastilles, couleurs, légende ================= */
+.cats{margin-top:6px}
+.cats[hidden]{display:none}
+.cats .lib{flex:none;white-space:nowrap;font-weight:700;letter-spacing:.08em;text-transform:uppercase;font-size:11px;color:#c4b5fd;align-self:center;margin-right:2px}
+.chip.cat i{border-radius:4px;background:var(--c)}
+.chip.cat.on{background:color-mix(in srgb,var(--c) 30%,transparent);border-color:var(--c);color:#fff}
+.vue{display:flex;gap:8px;align-items:center;margin-top:8px}
+.fbtn{display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:0 14px;border-radius:12px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.08);color:#fff;font:inherit;font-weight:700;font-size:13.5px;cursor:pointer}
+.fbtn:hover{background:rgba(255,255,255,.14)}
+.fbtn svg{flex:none}
+.nbFiltres{display:inline-grid;place-items:center;min-width:19px;height:19px;padding:0 5px;border-radius:99px;background:#F2B33D;color:#1a1152;font-style:normal;font-size:11.5px;font-weight:800}
+.nbFiltres[hidden]{display:none}
+.coul{display:flex;align-items:center;gap:2px;margin-left:auto;padding:3px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09)}
+.coul span{font-size:11px;color:#aaa6d6;padding:0 6px 0 4px;font-weight:600}
+.coul button{min-height:32px;padding:0 10px;border:0;border-radius:9px;background:transparent;color:#cfcaf3;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer}
+.coul button[aria-pressed=true]{background:#fff;color:#1a1152;box-shadow:0 3px 10px rgba(0,0,0,.3)}
+.badge div[style] b{background:var(--bc)!important;color:#fff!important;border-color:#fff!important}
+.legende{background:rgba(255,255,255,.96);border-radius:14px;padding:9px 8px 7px;box-shadow:0 8px 24px rgba(4,8,40,.18);max-width:230px;max-height:46vh;overflow:auto;font-size:12.5px;margin-bottom:6px!important}
+.legende[hidden]{display:none}
+.legende b{display:block;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:#6b6889;padding:0 6px 5px}
+.legende button{display:flex;align-items:center;gap:8px;width:100%;min-height:30px;padding:3px 6px;border:0;border-radius:9px;background:none;font:inherit;color:#1a1740;text-align:left;cursor:pointer}
+.legende button:hover{background:#f3f1fb}
+.legende button.on{background:color-mix(in srgb,var(--c) 16%,#fff);font-weight:700}
+.legende i{flex:none;width:12px;height:12px;border-radius:4px;background:var(--c);box-shadow:0 0 0 2px #fff,0 0 0 3px color-mix(in srgb,var(--c) 40%,transparent)}
+.legende span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.legende em{font-style:normal;color:#8a86a8;font-size:11.5px}
+.fbtn-carte{position:relative;display:grid!important;place-items:center}
+.leaflet-bar:has(.fbtn-carte){overflow:visible}
+.it .tag.ent[style]{background:color-mix(in srgb,var(--tc) 30%,transparent);color:#fff;border-color:color-mix(in srgb,var(--tc) 70%,transparent)}
+.it.ent>i{border-radius:4px;background:var(--c);box-shadow:0 0 0 2px rgba(255,255,255,.15)}
+.pop:has(.fi-crayon)::before{width:72px;height:34px}
+.fbtn-carte .nbFiltres{position:absolute;top:-6px;right:-6px;min-width:17px;height:17px;font-size:10.5px;box-shadow:0 0 0 2px #fff}
+@media (max-width:760px){ .legende{display:none!important} .coul span{display:none} }
+
+/* ================= Stylo dans la fiche ================= */
+.pop{position:relative}
+.fi-crayon{position:absolute;top:-3px;right:30px;width:34px;height:34px;display:grid;place-items:center;border-radius:11px;border:0;cursor:pointer;
+  background:linear-gradient(135deg,#8b5cf6,#6d28d9);color:#fff;box-shadow:0 6px 14px rgba(124,58,237,.35)}
+.fi-crayon:hover{filter:brightness(1.1)}
+.pop .fi-crayon + .st,.pop .fi-crayon ~ h3{padding-right:0}
+
+/* ================= Fenêtres « Modifier la fiche » et « Filtres » ================= */
+.fimodal,.fsmodal{position:fixed;inset:0;z-index:4500;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(9,10,43,.55);backdrop-filter:blur(6px);
+  opacity:0;visibility:hidden;transition:opacity .22s,visibility .22s}
+.fimodal.ouvert,.fsmodal.ouvert{opacity:1;visibility:visible}
+.ficard,.fscard{position:relative;display:flex;flex-direction:column;width:min(780px,100%);max-height:calc(100dvh - 36px);background:#fff;color:#1a1740;border-radius:26px;
+  box-shadow:0 30px 80px rgba(9,10,43,.45);overflow:hidden;transform:translateY(18px) scale(.98);transition:transform .26s cubic-bezier(.2,.9,.3,1.1)}
+.fscard{width:min(620px,100%)}
+.ouvert .ficard,.ouvert .fscard{transform:none}
+.fihead,.fshead{display:flex;align-items:flex-start;gap:12px;padding:20px 22px 14px;background:linear-gradient(135deg,#f6f2ff,#fff 70%);border-bottom:1px solid #eeebf8}
+.fshead{align-items:center}
+.figrab{display:none}
+.fititre{flex:1;min-width:0}
+.fitype{display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:color-mix(in srgb,var(--c,#7C3AED) 80%,#000)}
+.fitype::before{content:"";width:11px;height:11px;border-radius:4px;background:var(--c,#7C3AED)}
+.fihead h2,.fshead h2{margin:4px 0 0;font-size:23px;line-height:1.2;font-weight:800;overflow-wrap:anywhere}
+.fshead h2{margin:0;flex:1}
+.ficlose{flex:none;width:42px;height:42px;border-radius:13px;border:0;background:#f1eff9;color:#4b4775;font-size:17px;cursor:pointer}
+.ficlose:hover{background:#e7e3f6}
+.fierr{margin:12px 22px 0;padding:11px 14px;border-radius:13px;background:#fdecec;color:#8a1f1f;font-weight:600;font-size:14px}
+.fierr[hidden]{display:none}
+.ficorps,.fscorps{flex:1;overflow:auto;padding:14px 22px 22px;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.fi-ligneSheets{margin:0 0 10px;font-size:12.5px;color:#8a86a8}
+.fipied{display:flex;gap:10px;padding:12px 22px calc(12px + env(safe-area-inset-bottom));border-top:1px solid #eeebf8;background:#fff;box-shadow:0 -10px 24px rgba(26,23,64,.06)}
+.fipied[hidden]{display:none}
+.fipied button{min-height:52px;border-radius:15px;font:inherit;font-size:15.5px;font-weight:800;cursor:pointer;border:0}
+.fipied button:not(.fi-p){flex:none;padding:0 20px;background:#f1eff9;color:#4b4775}
+.fi-p{flex:1;padding:0 18px;background:linear-gradient(135deg,#8b5cf6,#6d28d9);color:#fff;box-shadow:0 10px 22px rgba(124,58,237,.32)}
+.fi-p:disabled{background:#e3e0f2;color:#8a86a8;box-shadow:none;cursor:default}
+
+/* Sections */
+.fi-sec{margin-top:14px;padding:16px;border-radius:20px;background:#f8f7fd;border:1px solid #efecf9}
+.fi-sec h3{display:flex;align-items:center;gap:10px;margin:0 0 12px;font-size:15.5px;font-weight:800;color:#1a1740}
+.fi-sec h3 span{display:grid;place-items:center;width:34px;height:34px;border-radius:11px;background:#fff;box-shadow:0 3px 10px rgba(26,23,64,.08);font-size:17px}
+.fi-su{background:#fff8ec;border-color:#fbe9c8}
+.fi-rs{background:#f4f7ff;border-color:#e3eafb}
+.fi-grille{display:grid;grid-template-columns:1fr;gap:12px}
+@media (min-width:640px){ .fi-grille{grid-template-columns:1fr 1fr} .fi-large,.fi-res,.fi-champ:has(.fi-pills){grid-column:1 / -1} }
+.fi-champ{position:relative;min-width:0;padding:2px 0}
+.fi-champ label,.fi-lab{display:block;margin:0 0 6px;font-size:13px;font-weight:700;color:#4b4775}
+.fi-champ input,.fi-champ textarea{width:100%;min-height:50px;padding:12px 14px;border-radius:14px;border:1.5px solid #e3e0f2;background:#fff;color:#1a1740;font:inherit;font-size:16px;outline:none;transition:border-color .15s,box-shadow .15s}
+.fi-champ textarea{min-height:96px;resize:vertical;line-height:1.4}
+.fi-champ input:focus,.fi-champ textarea:focus{border-color:#8b5cf6;box-shadow:0 0 0 4px rgba(124,58,237,.16)}
+.fi-champ input[type=date]{min-width:0}
+.fi-ligne{display:flex;gap:8px;align-items:stretch}
+.fi-ligne input{flex:1;min-width:0}
+.fi-mini{flex:none;display:inline-flex;align-items:center;justify-content:center;min-height:50px;padding:0 14px;border-radius:14px;border:1.5px solid #e3e0f2;background:#fff;color:#5b21b6;font:inherit;font-size:14px;font-weight:700;text-decoration:none;cursor:pointer;white-space:nowrap}
+.fi-mini:hover{background:#f6f2ff}
+.fi-aide{margin:6px 2px 0;font-size:12.5px;color:#8a86a8;line-height:1.35}
+.fi-champ.modif::before{content:"";position:absolute;left:-10px;top:4px;bottom:4px;width:4px;border-radius:4px;background:#7C3AED}
+.fi-champ.modif input,.fi-champ.modif textarea{border-color:#a78bfa;background:#fbf9ff}
+.fi-champ.modif .fi-lab::after,.fi-champ.modif label::after{content:" · modifié";color:#7C3AED;font-weight:800}
+/* Listes déroulantes du Sheets → pastilles */
+.fi-pills{display:flex;flex-wrap:wrap;gap:8px}
+.fi-pills button{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:99px;border:1.5px solid #e3e0f2;background:#fff;color:#1a1740;font:inherit;font-size:14.5px;font-weight:700;cursor:pointer;transition:background .15s,border-color .15s,color .15s}
+.fi-pills button i{width:11px;height:11px;border-radius:50%;background:var(--c)}
+.fi-pills button[aria-checked=true]{background:var(--c);border-color:var(--c);color:#fff;box-shadow:0 6px 16px color-mix(in srgb,var(--c) 35%,transparent)}
+.fi-pills button[aria-checked=true] i{background:#fff}
+.fi-sug{margin-top:8px;flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent);mask-image:linear-gradient(90deg,#000 88%,transparent)}
+.fi-sug::-webkit-scrollbar{display:none}
+.fi-sug button{flex:none;min-height:38px;font-size:13px;padding:0 12px}
+.fi-sug button.on{background:var(--c);border-color:var(--c);color:#fff}
+.fi-sug button.on i{background:#fff}
+/* Réseaux : logo, lien, abonnés */
+.fi-res{display:flex;gap:12px;align-items:flex-start;padding:12px;border-radius:16px;background:#fff;border:1px solid #e9edf9}
+.fi-logo{flex:none;display:grid;place-items:center;width:44px;height:44px;margin-top:22px;border-radius:13px;background:var(--c);color:#fff;font-weight:900;font-size:17px;box-shadow:0 6px 14px color-mix(in srgb,var(--c) 35%,transparent)}
+.fi-resc{flex:1;min-width:0}
+.fi-abo{flex:none;display:flex;align-items:center;width:132px;border:1.5px solid #e3e0f2;border-radius:14px;background:#fff;padding-right:10px}
+.fi-abo input{border:0!important;box-shadow:none!important;min-height:46px;padding:10px 6px 10px 12px;text-align:right;font-weight:800;background:transparent!important}
+.fi-abo span{font-size:12px;color:#8a86a8;font-weight:600}
+.fi-abo:focus-within{border-color:#8b5cf6;box-shadow:0 0 0 4px rgba(124,58,237,.16)}
+.fi-apercu{margin:6px 2px 0;font-size:12.5px;color:#6b6889;overflow-wrap:anywhere}
+.fi-apercu:empty{display:none}
+.fi-apercu a{color:#5b21b6;font-weight:700;text-decoration:none}
+.fi-apercu.err{color:#b42318;font-weight:600}
+.fi-apercu.info{color:#7a5200}
+@media (max-width:420px){ .fi-res .fi-ligne{flex-wrap:wrap} .fi-abo{width:100%} .fi-logo{width:38px;height:38px} }
+/* Chargement, mot de passe, erreur */
+.fi-charge{padding:34px 0;text-align:center;color:#8a86a8}
+.fi-charge i{display:block;height:58px;margin:0 0 12px;border-radius:16px;background:linear-gradient(90deg,#f1eff9 25%,#f8f7fd 50%,#f1eff9 75%);background-size:200% 100%;animation:fiCharge 1.2s infinite}
+@keyframes fiCharge{to{background-position:-200% 0}}
+.fi-mdp,.fi-erreur{max-width:420px;margin:24px auto;text-align:center}
+.fi-mdp .fi-cle{display:block;font-size:34px}
+.fi-mdp b,.fi-erreur b{display:block;font-size:19px;margin:8px 0 6px}
+.fi-mdp p,.fi-erreur p{color:#6b6889;margin:0 0 14px}
+.fi-mdp input{width:100%;min-height:52px;margin-bottom:10px;padding:12px 14px;border-radius:14px;border:1.5px solid #e3e0f2;font:inherit;font-size:16px}
+.fi-mdp .fi-p,.fi-erreur .fi-p{width:100%;min-height:52px;border:0;border-radius:15px;font:inherit;font-size:16px;font-weight:800;cursor:pointer}
+
+/* Écran « Filtres » */
+.fscorps section{padding:14px 0;border-bottom:1px solid #f0eef8}
+.fscorps section:last-child{border-bottom:0}
+.fscorps h3{display:flex;align-items:baseline;gap:10px;margin:0 0 10px;font-size:16px;font-weight:800}
+.fscorps h3 small{font-size:12.5px;font-weight:600;color:#8a86a8}
+.fs-raz{border:0;background:none;color:#6d28d9;font:inherit;font-weight:800;cursor:pointer;padding:0}
+.fs-sous{margin:6px 0 8px;font-size:11.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#8a86a8}
+.fs-types{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fs-type{position:relative;display:flex;align-items:center;gap:10px;min-height:64px;padding:10px 36px 10px 14px;border-radius:18px;border:2px solid #e9e6f5;background:#fff;font:inherit;color:#1a1740;cursor:pointer;text-align:left}
+.fs-type svg{width:24px;height:32px;flex:none}
+.fs-type b{flex:1;font-size:16px}
+.fs-type em{font-style:normal;font-weight:800;color:#8a86a8}
+.fs-type.on{border-color:var(--c);background:color-mix(in srgb,var(--c) 9%,#fff)}
+.fs-type .coche{position:absolute;top:8px;right:8px;width:18px;height:18px;border-radius:6px;border:2px solid #d6d2ee}
+.fs-type.on .coche{background:var(--c) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5'%3E%3Cpath d='M5 12l5 5 9-10'/%3E%3C/svg%3E") center/12px no-repeat;border-color:var(--c)}
+.fs-grille{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px}
+.fs-t{display:flex;align-items:center;gap:10px;min-height:52px;padding:8px 12px;border-radius:15px;border:1.5px solid #e9e6f5;background:#fff;font:inherit;font-size:14px;font-weight:700;color:#1a1740;cursor:pointer;text-align:left}
+.fs-t i{flex:none;width:16px;height:16px;border-radius:5px;background:var(--c)}
+.fs-t i.rond{border-radius:50%}
+.fs-t span{flex:1;min-width:0;line-height:1.2}
+.fs-t em{font-style:normal;color:#8a86a8;font-size:12.5px}
+.fs-t.on{background:var(--c);border-color:var(--c);color:#fff;box-shadow:0 6px 16px color-mix(in srgb,var(--c) 30%,transparent)}
+.fs-t.on i{background:#fff}
+.fs-t.on em{color:rgba(255,255,255,.85)}
+.fs-coul{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fs-coul button{display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:12px 14px;border-radius:18px;border:2px solid #e9e6f5;background:#fff;font:inherit;color:#1a1740;cursor:pointer;text-align:left}
+.fs-coul button[aria-pressed=true]{border-color:#7C3AED;background:#f6f2ff}
+.fs-coul b{font-size:15px}
+.fs-coul small{color:#8a86a8;font-size:12.5px}
+.fs-coul .ex{display:flex;gap:4px;margin-bottom:4px}
+.fs-coul .ex i{width:16px;height:16px;border-radius:50%}
+.fs-coul .ex.cat i:nth-child(1){background:#7C3AED}.fs-coul .ex.cat i:nth-child(2){background:#EA580C}.fs-coul .ex.cat i:nth-child(3){background:#2563EB}
+.fs-coul .ex.st i:nth-child(1){background:#7b8a97}.fs-coul .ex.st i:nth-child(2){background:#e8a317}.fs-coul .ex.st i:nth-child(3){background:#1f9d55}
+.fs-aide{margin:10px 2px 0;font-size:12.5px;color:#8a86a8}
+.fs-ligne{display:flex;align-items:center;width:100%;min-height:54px;padding:0 14px;border-radius:16px;border:1.5px solid #e9e6f5;background:#fff;font:inherit;font-size:15px;font-weight:700;color:#1a1740;cursor:pointer}
+.fs-ligne span{flex:1;text-align:left}
+.bascule{position:relative;width:46px;height:28px;border-radius:99px;background:#d6d2ee;transition:background .2s}
+.bascule::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.2);transition:transform .2s}
+.fs-ligne.on .bascule{background:#7C3AED}
+.fs-ligne.on .bascule::after{transform:translateX(18px)}
+#fsVoir:disabled{background:#e3e0f2;color:#8a86a8;box-shadow:none}
+
+/* Téléphone : feuilles qui montent du bas, pleine largeur */
+@media (max-width:760px){
+  .fimodal,.fsmodal{padding:0;align-items:flex-end}
+  .ficard,.fscard{width:100%;max-height:94dvh;border-radius:24px 24px 0 0;transform:translateY(100%)}
+  .ouvert .ficard,.ouvert .fscard{transform:none}
+  .figrab{display:block;position:absolute;top:7px;left:50%;width:42px;height:5px;margin-left:-21px;border-radius:9px;background:#d9d5ec}
+  .fihead,.fshead{padding:20px 16px 12px}
+  .fihead h2{font-size:21px}
+  .ficorps,.fscorps{padding:10px 14px 18px}
+  .fi-sec{padding:14px 12px;border-radius:18px}
+  .fi-champ.modif::before{left:-7px}
+  .fipied{padding:10px 14px calc(10px + env(safe-area-inset-bottom))}
+  .fs-grille{grid-template-columns:1fr 1fr}
+}
 </style>
 <main id="map" aria-label="Carte de prospection"></main>
 <div id="toast" role="status"></div>
+<div class="fimodal" id="fiModal" aria-hidden="true">
+  <div class="ficard" role="dialog" aria-modal="true" aria-labelledby="fiNom">
+    <div class="fihead">
+      <span class="figrab"></span>
+      <div class="fititre"><span class="fitype" id="fiType"></span><h2 id="fiNom"></h2></div>
+      <button type="button" class="ficlose" id="fiFermer" aria-label="Fermer">✕</button>
+    </div>
+    <p class="fierr" id="fiErr" role="alert" hidden></p>
+    <div class="ficorps" id="fiCorps"></div>
+    <div class="fipied" id="fiPied" hidden><button type="button" id="fiAnnuler">Annuler</button><button type="button" class="fi-p" id="fiOk" disabled>Aucune modification</button></div>
+  </div>
+</div>
+<div class="fsmodal" id="fsModal" aria-hidden="true">
+  <div class="fscard" role="dialog" aria-modal="true" aria-labelledby="fsTitre">
+    <div class="fshead"><span class="figrab"></span><h2 id="fsTitre">Filtres et couleurs</h2><button type="button" class="ficlose" id="fsFermer" aria-label="Fermer">✕</button></div>
+    <div class="fscorps" id="fsCorps"></div>
+    <div class="fipied"><button type="button" id="fsEffacer">Tout effacer</button><button type="button" class="fi-p" id="fsVoir">Voir</button></div>
+  </div>
+</div>
+
 <button type="button" id="goBtn" class="gobtn" aria-pressed="false" title="Mode GO : les entreprises autour de moi" aria-label="Mode GO : les entreprises autour de moi"><span>GO</span></button>
 <section id="goSheet" class="gosheet" aria-label="Entreprises autour de moi" hidden>
   <button type="button" class="gopoignee" id="goPoignee" aria-label="Agrandir ou réduire la liste"></button>
@@ -762,25 +969,22 @@ map.on('zoomend', onZoom); onZoom();
 
 /* ---------- Données ---------- */
 let DATA = [], prevKeys = null, lastOK = 0, busy = false;
-const F = { q:'', st:new Set(), warn:false, com:null, types:new Set(['ehpad', 'ent']), sect:new Set() };
+const F = { q:'', st:new Set(), warn:false, com:null, types:new Set(['ehpad', 'ent']), sect:new Set(), cat:new Set() };
 let ENT_ROWS = [], entErr = false;
 const mk = new Map();
 
+const ALERTE = '<circle cx="23" cy="6" r="5.6" fill="#f5b400" stroke="#fff" stroke-width="1.6"/><path d="M23 3.2v3.6M23 8.4v.4" stroke="#13242e" stroke-width="1.8" stroke-linecap="round"/>';
 function pinIcon(e, isNew){
-  const w = e.prec.warn;
-  const svg = '<svg width="28" height="38" viewBox="0 0 28 38" aria-hidden="true"><path d="M14 36.5S26 23.4 26 14A12 12 0 0 0 2 14c0 9.4 12 22.5 12 22.5z" fill="' + e.st.c + '" stroke="#fff" stroke-width="2"/>' +
-    '<circle cx="14" cy="14" r="4.6" fill="#fff"/>' +
-    (w ? '<circle cx="23" cy="6" r="5.6" fill="#f5b400" stroke="#fff" stroke-width="1.6"/><path d="M23 3.2v3.6M23 8.4v.4" stroke="#13242e" stroke-width="1.8" stroke-linecap="round"/>' : '') + '</svg>';
-  return L.divIcon({ className:'pin' + (isNew ? ' new' : ''), html:svg, iconSize:[28, 38], iconAnchor:[14, 37], popupAnchor:[0, -34], tooltipAnchor:[12, -22] });
+  const svg = '<svg width="30" height="40" viewBox="0 0 28 38" aria-hidden="true"><path d="M14 36.5S26 23.4 26 14A12 12 0 0 0 2 14c0 9.4 12 22.5 12 22.5z" fill="' + coulDe(e) + '" stroke="#fff" stroke-width="2"/>' +
+    '<circle cx="14" cy="14" r="5.8" fill="#fff"/><circle cx="14" cy="14" r="3.5" fill="' + pointDe(e) + '"/>' + (e.prec.warn ? ALERTE : '') + '</svg>';
+  return L.divIcon({ className:'pin' + (isNew ? ' new' : ''), html:svg, iconSize:[30, 40], iconAnchor:[15, 39], popupAnchor:[0, -35], tooltipAnchor:[13, -23] });
 }
 
 const OR = '#F2B33D';
 function pastIcon(e, isNew){
-  const w = e.prec.warn;
-  const svg = '<svg width="28" height="38" viewBox="0 0 28 38" aria-hidden="true"><path d="M14 36.5S26 23.4 26 14A12 12 0 0 0 2 14c0 9.4 12 22.5 12 22.5z" fill="' + OR + '" stroke="#040828" stroke-width="2"/>' +
-    '<circle cx="14" cy="14" r="5.4" fill="#fff"/><circle cx="14" cy="14" r="3.6" fill="' + e.st.c + '"/>' +
-    (w ? '<circle cx="23" cy="6" r="5.6" fill="#f5b400" stroke="#fff" stroke-width="1.6"/><path d="M23 3.2v3.6M23 8.4v.4" stroke="#13242e" stroke-width="1.8" stroke-linecap="round"/>' : '') + '</svg>';
-  return L.divIcon({ className:'pin' + (isNew ? ' new' : ''), html:svg, iconSize:[28, 38], iconAnchor:[14, 37], popupAnchor:[0, -34], tooltipAnchor:[12, -22] });
+  const svg = '<svg width="30" height="40" viewBox="0 0 28 38" aria-hidden="true"><path d="M14 36.5S26 23.4 26 14A12 12 0 0 0 2 14c0 9.4 12 22.5 12 22.5z" fill="' + coulDe(e) + '" stroke="#040828" stroke-width="2"/>' +
+    '<rect x="8.2" y="8.2" width="11.6" height="11.6" rx="3" fill="#fff"/><rect x="10.6" y="10.6" width="6.8" height="6.8" rx="1.8" fill="' + pointDe(e) + '"/>' + (e.prec.warn ? ALERTE : '') + '</svg>';
+  return L.divIcon({ className:'pin' + (isNew ? ' new' : ''), html:svg, iconSize:[30, 40], iconAnchor:[15, 39], popupAnchor:[0, -35], tooltipAnchor:[13, -23] });
 }
 
 function prepare(rows, type = 'ehpad'){
@@ -803,7 +1007,8 @@ function prepare(rows, type = 'ehpad'){
     e.insee = c ? c.i : hors;
     e.grp = !located ? '~none' : c ? c.i : hors || '~out';
     // Plusieurs secteurs possibles : « BTP / Rénovation »
-    e.sects = e.secteur ? e.secteur.split(/\s*[,;\/+]\s*/).filter(Boolean).map(l => ({ k:norm(l), l })) : [];
+    e.sects = e.secteur ? e.secteur.split(/\s*[,;+]\s*/).filter(Boolean).map(l => ({ k:norm(l), l })) : [];
+    e.cats = categoriesDe(e); e.cat = e.cats[0];
     by.set(key, e);
   });
   return [...by.values()];
@@ -812,10 +1017,10 @@ function prepare(rows, type = 'ehpad'){
 function match(e){
   if (!F.types.has(e.type)) return false;
   if (F.st.size && !F.st.has(e.st.key)) return false;
-  if (F.sect.size && !(e.type === 'ent' && (e.sects.length ? e.sects.some(s => F.sect.has(s.k)) : F.sect.has('~')))) return false;
+  if (F.cat.size && !e.cats.some(c => F.cat.has(c.k))) return false;
   if (F.warn && !e.prec.warn) return false;
   if (F.com && e.grp !== F.com) return false;
-  if (F.q) { const h = norm(e.nom + ' ' + e.adresse + ' ' + e.commune + ' ' + e.st.label + ' ' + (e.type === 'ent' ? 'entreprise ' + e.siren + ' ' + e.secteur : 'ehpad')); if (!F.q.split(' ').every(w => h.includes(w))) return false; }
+  if (F.q) { const h = norm(e.nom + ' ' + e.adresse + ' ' + e.commune + ' ' + e.st.label + ' ' + (e.type === 'ent' ? 'entreprise ' + e.siren + ' ' + e.secteur : 'ehpad ' + e.entite)); if (!F.q.split(' ').every(w => h.includes(w))) return false; }
   return true;
 }
 
@@ -841,7 +1046,7 @@ function render(fresh){
     const nb = t => DATA.filter(e => e.type === t).length;
     const choix = F.types.size === 2 ? 'tout' : [...F.types][0];
     const goutte = c => '<svg class="' + (c === OR ? 'p' : 'g') + '" viewBox="0 0 28 38"><path d="M14 36.5S26 23.4 26 14A12 12 0 0 0 2 14c0 9.4 12 22.5 12 22.5z" fill="' + c + '" stroke="#fff" stroke-width="3"/></svg>';
-    $('#types').innerHTML = [['tout', 'Tout', '', DATA.length], ['ehpad', 'EHPAD', goutte('#7b8a97'), nb('ehpad')], ['ent', 'Entreprises', goutte(OR), nb('ent')]]
+    $('#types').innerHTML = [['tout', 'Tout', '', DATA.length], ['ehpad', 'EHPAD', goutte('#7C3AED'), nb('ehpad')], ['ent', 'Entreprises', goutte(OR), nb('ent')]]
       .map(([t, l, ic, n]) => '<button class="type" data-type="' + t + '" aria-pressed="' + (choix === t) + '">' + ic + '<b>' + l + '</b> <em>' + n + '</em></button>').join('');
   }
   $('#kWarn').classList.toggle('act', F.warn);
@@ -853,15 +1058,7 @@ function render(fresh){
   $('#chips').innerHTML = [...stc.values()].sort((a, b) => b.n - a.n).map(s =>
     '<button class="chip' + (F.st.has(s.key) ? ' on' : '') + '" data-st="' + esc(s.key) + '" style="--c:' + s.c + '"><i></i>' + esc(s.label) + ' <em>' + s.n + '</em></button>').join('');
 
-  // Pastilles de secteur (entreprises seules)
-  const entSeul = F.types.has('ent');
-  const sc = new Map();
-  if (entSeul) base.forEach(e => e.type === 'ent' && (e.sects.length ? e.sects : [{ k:'~', l:'Sans secteur' }]).forEach(s => { const x = sc.get(s.k) || { k:s.k, l:s.l, n:0 }; x.n++; sc.set(s.k, x); }));
-  F.sect.forEach(k => { if (!sc.has(k)) F.sect.delete(k); });
-  const avecSecteur = [...sc.keys()].some(k => k !== '~');
-  $('#sects').hidden = !(entSeul && avecSecteur);
-  $('#sects').innerHTML = !entSeul || !avecSecteur ? '' : '<span class="lib">Secteur</span>' + [...sc.values()].sort((a, b) => (a.k === '~') - (b.k === '~') || b.n - a.n || a.l.localeCompare(b.l, 'fr')).map(s =>
-    '<button class="chip' + (F.sect.has(s.k) ? ' on' : '') + '" data-sect="' + esc(s.k) + '"><i></i>' + esc(s.l) + ' <em>' + s.n + '</em></button>').join('');
+  calculerBadges(vis);
 
   // Bandeau de filtre actif
   const parts = [];
@@ -880,7 +1077,7 @@ function render(fresh){
   const HORS = [...new Map(vis.filter(e => e.insee.startsWith('x:')).map(e => [e.insee, { i:e.insee, n:e.commune }])).values()];
   [...COM, ...HORS].forEach(c => {
     const n = countBy.get(c.i), a = avg.get(c.i); if (!n || !a) return;
-    const b = L.marker([a[0] / a[2], a[1] / a[2]], { icon: L.divIcon({ className:'badge', iconSize:[0, 0], html:'<div><b>' + n + '</b><span>' + esc(c.n) + '</span></div>' }), keyboard:false, zIndexOffset:1000 });
+    const b = L.marker([a[0] / a[2], a[1] / a[2]], { icon: L.divIcon({ className:'badge', iconSize:[0, 0], html:'<div' + badgeStyle(c.i, 'ehpad') + '><b>' + n + '</b><span>' + esc(c.n) + '</span></div>' }), keyboard:false, zIndexOffset:1000 });
     b.on('click', () => setCommune(c.i));
     badges.addLayer(b);
   });
@@ -891,7 +1088,7 @@ function render(fresh){
   [...COM, ...HORS].forEach(c => {
     const n = entBy.get(c.i), a = entAvg.get(c.i); if (!n || !a) return;
     const decale = countBy.has(c.i);
-    const b = L.marker(decale ? [avg.get(c.i)[0] / avg.get(c.i)[2], avg.get(c.i)[1] / avg.get(c.i)[2]] : [a[0] / a[2], a[1] / a[2]], { icon: L.divIcon({ className:'badge or' + (decale ? ' decale' : ''), iconSize:[0, 0], html:'<div><b>' + n + '</b><span>' + (decale ? '' : esc(c.n)) + '</span></div>' }), keyboard:false, zIndexOffset:1100, title: n + ' entreprise' + (n > 1 ? 's' : '') + ' — ' + c.n });
+    const b = L.marker(decale ? [avg.get(c.i)[0] / avg.get(c.i)[2], avg.get(c.i)[1] / avg.get(c.i)[2]] : [a[0] / a[2], a[1] / a[2]], { icon: L.divIcon({ className:'badge or' + (decale ? ' decale' : ''), iconSize:[0, 0], html:'<div' + badgeStyle(c.i, 'ent') + '><b>' + n + '</b><span>' + (decale ? '' : esc(c.n)) + '</span></div>' }), keyboard:false, zIndexOffset:1100, title: n + ' entreprise' + (n > 1 ? 's' : '') + ' — ' + c.n });
     b.on('click', () => setCommune(c.i));
     entBadges.addLayer(b);
   });
@@ -907,7 +1104,7 @@ function render(fresh){
       m.bindTooltip(esc(e.nom), { permanent:true, direction:'right', className:'lbl' });
       m.bindPopup('', { maxWidth:330, minWidth:260, autoPanPaddingTopLeft:[isMobile() ? 20 : PANEL_D + 20, 20], autoPanPaddingBottomRight:[20, 20] });
       // Sur téléphone, la fiche est un peu plus étroite et se tient à gauche des boutons de la carte
-      if (isMobile()) Object.assign(m.getPopup().options, { maxWidth:Math.min(330, innerWidth - 100), minWidth:Math.min(260, innerWidth - 100), autoPanPaddingBottomRight:[52, 20], autoPanPaddingTopLeft:[10, 20] });
+      if (isMobile()) Object.assign(m.getPopup().options, { maxWidth:Math.min(330, innerWidth - 100), minWidth:Math.min(260, innerWidth - 100), autoPanPaddingBottomRight:[52, 20], autoPanPaddingTopLeft:[10, 86] });
       m.on('popupopen', () => { gpsOuvert = null; m.setPopupContent(m._e.type === 'ent' ? popupEnt(m._e) : popup(m._e)); onOpen(m._e, m); });
       m.on('popupclose', () => selectItem(null));
       mk.set(e.key, m);
@@ -933,11 +1130,12 @@ function render(fresh){
   $('#list').innerHTML = gl.length ? gl.map(g =>
     '<div class="grp"><button class="gh' + (g.id.startsWith('~') ? ' muted' : '') + '" data-g="' + esc(g.id) + '"><span>' + esc(g.name) + '</span><em>' + g.items.length + '</em></button>' +
     g.items.sort((a, b) => a.nom.localeCompare(b.nom, 'fr')).map(e =>
-      '<button class="it' + (e.type === 'ent' ? ' ent' : '') + (freshK.has(e.key) ? ' new' : '') + '" data-k="' + esc(e.key) + '" style="--c:' + e.st.c + '"><i></i><span><b>' + esc(e.nom) +
-      (e.type === 'ent' && (e.secteur || F.types.size === 2) ? '<span class="tag ent">' + esc(e.secteur || 'entreprise') + '</span>' : '') + adTag(e) +
+      '<button class="it' + (e.type === 'ent' ? ' ent' : '') + (freshK.has(e.key) ? ' new' : '') + '" data-k="' + esc(e.key) + '" style="--c:' + coulDe(e) + '"><i></i><span><b>' + esc(e.nom) +
+      (e.type === 'ent' && (e.secteur || F.types.size === 2) ? '<span class="tag ent" style="--tc:' + e.cat.c + '">' + esc(e.secteur || 'entreprise') + '</span>' : '') + adTag(e) +
       (e.dup.length ? '<span class="tag">doublon ×' + (e.dup.length + 1) + '</span>' : '') + '</b><small>' + esc(e.adresse || 'Adresse manquante') + '</small></span>' +
       '<em title="' + esc(e.prec.txt) + '">' + esc(e.prec.txt.split(' ')[0]) + '</em></button>').join('') + '</div>').join('')
     : '<p class="empty">Aucun lieu ne correspond à ces filtres.<br><button class="type" id="toutVoir" aria-pressed="true" style="margin-top:10px;display:inline-flex;padding:7px 14px">Tout réafficher</button></p>';
+  rendreCats(base, vis);
 }
 
 /* ---------- AlphaDiag intégré : diagnostic lancé depuis la fiche d'une entreprise ----------
@@ -1499,6 +1697,446 @@ window.goDebug = () => ({ r: GO.r, suivre: GO.suivre, z: map.getZoom(), zone: go
   ecart: GO.pos ? (() => { const f = goZoneLibre(), p = map.latLngToContainerPoint(GO.pos); return Math.round(Math.hypot(p.x - (f.x + f.w / 2), p.y - (f.y + f.h / 2))); })() : null });
 window.goZoom = d => map.setZoom(map.getZoom() + d);
 
+/* ---------- Catégories : une couleur par catégorie (EHPAD, Public, Société privée, chaque secteur d'entreprise) ----------
+   Les épingles prennent la couleur de leur catégorie (ou de leur statut, au choix), le point central montre l'autre.
+   Filtres : rangée de pastilles dans le panneau + grand écran « Filtres » pensé pour le doigt (téléphone, tablette). */
+const CAT_FIXES = [
+  ['EHPAD', '#7C3AED'], ['Public', '#0284C7'], ['Société privée', '#475569'],
+  ['BTP & Artisanat', '#EA580C'], ['Commerce', '#DB2777'], ['Services aux entreprises', '#2563EB'], ['Services aux particuliers', '#0891B2'],
+  ['Santé & Bien-être', '#0D9488'], ['Restauration & Hôtellerie', '#DC2626'], ['Tourisme & Loisirs', '#16A34A'], ['Immobilier', '#B45309'],
+  ['Industrie & Agriculture', '#65A30D'], ['Associations & Collectivités', '#C026D3'], ['Autre', '#94A3B8'], ['Sans secteur', '#F2B33D'],
+];
+const CAT_REGLES = [
+  [/ehpad|retraite|senior|residence autonomie/, '#7C3AED'], [/^public|collectivit|mairie|hopital|hospitalier|ccas/, '#0284C7'], [/privee?$/, '#475569'],
+  [/btp|artisan|renov|batiment|construct|plomb|electric|menuis/, '#EA580C'], [/commerce|boutique|magasin|vente/, '#DB2777'],
+  [/entreprise|conseil|b2b|informatique|numerique|agence|communication/, '#2563EB'], [/particulier|coiff|domicile/, '#0891B2'],
+  [/sante|bien.?etre|beaute|medic|pharma|kine|dentaire/, '#0D9488'], [/restau|hotel|bar\b|cafe|traiteur|boulanger/, '#DC2626'],
+  [/tourisme|loisir|sport|culture|evenement|camping/, '#16A34A'], [/immobili/, '#B45309'], [/industri|agri|vin|viticult|fabric/, '#65A30D'],
+  [/association|collectivite/, '#C026D3'], [/formation|enseign|ecole|education/, '#4F46E5'],
+];
+const CAT_EXTRA = ['#0F766E', '#9333EA', '#BE123C', '#0369A1', '#4D7C0F', '#A21CAF', '#C2410C', '#334155'];
+const CAT_MAP = new Map(CAT_FIXES.map(([l, c]) => [norm(l), c]));
+const catCoul = new Map();
+function couleurCat(l){
+  const n = norm(l);
+  if (CAT_MAP.has(n)) return CAT_MAP.get(n);
+  if (!catCoul.has(n)) { const r = CAT_REGLES.find(([re]) => re.test(n)); catCoul.set(n, r ? r[1] : CAT_EXTRA[catCoul.size % CAT_EXTRA.length]); }
+  return catCoul.get(n);
+}
+// Catégories d'un lieu : l'entité (EHPAD, Public…) pour le Sheets des EHPAD, le ou les secteurs pour les entreprises
+function categoriesDe(e){
+  const liste = e.type === 'ent' ? (e.sects.length ? e.sects.map(s => s.l) : ['Sans secteur']) : [String(e.entite || '').trim() || 'EHPAD'];
+  return liste.map(l => ({ k:(e.type === 'ent' ? 'e:' : 'h:') + norm(l), l, c:couleurCat(l), type:e.type }));
+}
+F.couleur = store.get('carte:couleur') === 'st' ? 'st' : 'cat';
+const coulDe = e => F.couleur === 'cat' ? e.cat.c : e.st.c;
+const pointDe = e => F.couleur === 'cat' ? e.st.c : e.cat.c;
+
+// Teinte des pastilles chiffrées : la couleur de la catégorie quand tous les lieux de la commune la partagent
+let badgeCat = new Map();
+function calculerBadges(vis){
+  badgeCat = new Map();
+  if (F.couleur !== 'cat') return;
+  vis.forEach(e => { if (!e.insee) return; const k = e.type + '|' + e.insee; const s = badgeCat.get(k) || new Set(); s.add(e.cat.c); badgeCat.set(k, s); });
+}
+const badgeStyle = (insee, type) => { const s = badgeCat.get(type + '|' + insee); return s && s.size === 1 ? ' style="--bc:' + [...s][0] + '"' : ''; };
+
+// ---------- Rangée de pastilles « Catégories » + choix des couleurs ----------
+function compterCats(base){
+  const m = new Map();
+  base.forEach(e => e.cats.forEach(c => { const x = m.get(c.k) || { ...c, n:0 }; x.n++; m.set(c.k, x); }));
+  return [...m.values()].sort((a, b) => (a.type === b.type ? 0 : a.type === 'ehpad' ? -1 : 1) || (/^sans|^autre/i.test(a.l) - /^sans|^autre/i.test(b.l)) || b.n - a.n || a.l.localeCompare(b.l, 'fr'));
+}
+function nbFiltres(){ return F.cat.size + F.st.size + (F.warn ? 1 : 0) + (F.com ? 1 : 0) + (F.types.size < 2 ? 1 : 0); }
+function rendreCats(base, vis){
+  const cs = compterCats(base);
+  F.cat.forEach(k => { if (!cs.some(c => c.k === k)) F.cat.delete(k); });
+  $('#cats').hidden = cs.length < 2;
+  $('#cats').innerHTML = cs.length < 2 ? '' : '<span class="lib">Catégories</span>' + cs.map(c =>
+    '<button class="chip cat' + (F.cat.has(c.k) ? ' on' : '') + '" data-cat="' + esc(c.k) + '" style="--c:' + c.c + '"><i></i>' + esc(c.l) + ' <em>' + c.n + '</em></button>').join('');
+  document.querySelectorAll('[data-coul]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.coul === F.couleur)));
+  const n = nbFiltres();
+  document.querySelectorAll('.nbFiltres').forEach(x => { x.textContent = n || ''; x.hidden = !n; });
+  rendreLegende(vis);
+  if ($('#fsModal').classList.contains('ouvert')) fsRendre();
+}
+function basculerCat(k){
+  if (F.cat.has(k)) F.cat.delete(k);
+  else { F.cat.add(k); const t = k.startsWith('e:') ? 'ent' : 'ehpad'; if (!F.types.has(t)) F.types.add(t); }
+  render(); cadrer();
+}
+$('#cats').addEventListener('click', ev => { const b = ev.target.closest('[data-cat]'); if (b) basculerCat(b.dataset.cat); });
+function choisirCouleur(c){ F.couleur = c === 'st' ? 'st' : 'cat'; store.set('carte:couleur', F.couleur); render(); }
+document.addEventListener('click', ev => { const b = ev.target.closest('[data-coul]'); if (b) choisirCouleur(b.dataset.coul); });
+
+// ---------- Légende sur la carte (tablette et ordinateur) : touchez une couleur pour filtrer ----------
+const Legende = L.Control.extend({ options:{ position:'bottomright' }, onAdd(){
+  const d = L.DomUtil.create('div', 'legende'); d.id = 'legende';
+  L.DomEvent.disableClickPropagation(d); L.DomEvent.disableScrollPropagation(d);
+  d.addEventListener('click', ev => {
+    const b = ev.target.closest('[data-cat],[data-st]'); if (!b) return;
+    if (b.dataset.cat) basculerCat(b.dataset.cat);
+    else { const k = b.dataset.st; F.st.has(k) ? F.st.delete(k) : F.st.add(k); render(); cadrer(); }
+  });
+  return d;
+}});
+new Legende().addTo(map);
+function rendreLegende(vis){
+  const d = $('#legende'); if (!d) return;
+  const base = DATA.filter(e => F.types.has(e.type));
+  const items = F.couleur === 'cat'
+    ? compterCats(base).map(c => ({ attr:'data-cat="' + esc(c.k) + '"', on:F.cat.has(c.k), c:c.c, l:c.l, n:c.n }))
+    : [...base.reduce((m, e) => { const x = m.get(e.st.key) || { ...e.st, n:0 }; x.n++; return m.set(e.st.key, x); }, new Map()).values()].sort((a, b) => b.n - a.n)
+        .map(s => ({ attr:'data-st="' + esc(s.key) + '"', on:F.st.has(s.key), c:s.c, l:s.label, n:s.n }));
+  d.hidden = items.length < 2;
+  d.innerHTML = '<b>' + (F.couleur === 'cat' ? 'Catégories' : 'Statuts') + '</b>' + items.slice(0, 12).map(x =>
+    '<button ' + x.attr + ' class="' + (x.on ? 'on' : '') + '" style="--c:' + x.c + '"><i></i><span>' + esc(x.l) + '</span><em>' + x.n + '</em></button>').join('');
+}
+
+// ---------- Bouton « Filtres » sur la carte ----------
+const BoutonFiltres = L.Control.extend({ options:{ position:'topright' }, onAdd(){
+  const d = L.DomUtil.create('div', 'leaflet-bar');
+  d.innerHTML = '<a href="#" class="fbtn-carte" title="Filtres et couleurs" role="button" aria-label="Filtres et couleurs"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#040828" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18l-7 8.5V19l-4 2v-7.5z"/></svg><em class="nbFiltres" hidden></em></a>';
+  L.DomEvent.on(d, 'click', e => { L.DomEvent.stop(e); fsOuvrir(); });
+  return d;
+}});
+new BoutonFiltres().addTo(map);
+
+// ---------- Grand écran « Filtres » ----------
+function fsOuvrir(){ fsRendre(); $('#fsModal').classList.add('ouvert'); $('#fsModal').setAttribute('aria-hidden', 'false'); }
+function fsFermer(){ $('#fsModal').classList.remove('ouvert'); $('#fsModal').setAttribute('aria-hidden', 'true'); }
+function fsRendre(){
+  const nbT = t => DATA.filter(e => e.type === t).length;
+  const base = DATA.filter(e => F.types.has(e.type));
+  const cats = compterCats(DATA.filter(e => F.types.has(e.type)));
+  const sts = [...base.reduce((m, e) => { const x = m.get(e.st.key) || { ...e.st, n:0 }; x.n++; return m.set(e.st.key, x); }, new Map()).values()].sort((a, b) => b.n - a.n);
+  const vis = DATA.filter(match).length;
+  const tuile = (attr, on, c, l, n, forme) => '<button class="fs-t' + (on ? ' on' : '') + '" ' + attr + ' style="--c:' + c + '" aria-pressed="' + on + '"><i class="' + (forme || '') + '"></i><span>' + esc(l) + '</span><em>' + n + '</em></button>';
+  const grCats = t => cats.filter(c => c.type === t);
+  $('#fsCorps').innerHTML =
+    '<section><h3>Afficher</h3><div class="fs-types">' +
+      (SOURCE_ENT ? [['ehpad', 'EHPAD', '#7C3AED'], ['ent', 'Entreprises', '#F2B33D']].map(([t, l, c]) =>
+        '<button class="fs-type' + (F.types.has(t) ? ' on' : '') + '" data-fstype="' + t + '" style="--c:' + c + '" aria-pressed="' + F.types.has(t) + '"><svg viewBox="0 0 28 38"><path d="M14 36.5S26 23.4 26 14A12 12 0 0 0 2 14c0 9.4 12 22.5 12 22.5z" fill="' + c + '" stroke="#fff" stroke-width="2.5"/><circle cx="14" cy="14" r="4.6" fill="#fff"/></svg><b>' + l + '</b><em>' + nbT(t) + '</em><span class="coche"></span></button>').join('') : '') +
+    '</div></section>' +
+    (cats.length > 1 ? '<section><h3>Catégories <small>' + (F.cat.size ? F.cat.size + ' choisie' + (F.cat.size > 1 ? 's' : '') + ' · <button class="fs-raz" data-fsraz="cat">tout voir</button>' : 'touchez pour filtrer') + '</small></h3>' +
+      (F.types.has('ehpad') && grCats('ehpad').length ? (F.types.has('ent') ? '<p class="fs-sous">EHPAD</p>' : '') + '<div class="fs-grille">' + grCats('ehpad').map(c => tuile('data-fscat="' + esc(c.k) + '"', F.cat.has(c.k), c.c, c.l, c.n)).join('') + '</div>' : '') +
+      (F.types.has('ent') && grCats('ent').length ? (F.types.has('ehpad') ? '<p class="fs-sous">Entreprises</p>' : '') + '<div class="fs-grille">' + grCats('ent').map(c => tuile('data-fscat="' + esc(c.k) + '"', F.cat.has(c.k), c.c, c.l, c.n)).join('') + '</div>' : '') +
+    '</section>' : '') +
+    (sts.length > 1 ? '<section><h3>Statut <small>' + (F.st.size ? '<button class="fs-raz" data-fsraz="st">tout voir</button>' : '') + '</small></h3><div class="fs-grille">' + sts.map(s => tuile('data-fsst="' + esc(s.key) + '"', F.st.has(s.key), s.c, s.label, s.n, 'rond')).join('') + '</div></section>' : '') +
+    '<section><h3>Couleur des épingles</h3><div class="fs-coul">' +
+      [['cat', 'Par catégorie', 'EHPAD, secteurs…'], ['st', 'Par statut', 'Prospect, client…']].map(([k, l, s]) =>
+        '<button data-coul="' + k + '" aria-pressed="' + (F.couleur === k) + '"><span class="ex ' + k + '"><i></i><i></i><i></i></span><b>' + l + '</b><small>' + s + '</small></button>').join('') +
+    '</div><p class="fs-aide">Le point blanc au centre de chaque épingle montre l\'autre information.</p></section>' +
+    (DATA.some(e => e.prec.warn) ? '<section><button class="fs-ligne' + (F.warn ? ' on' : '') + '" data-fswarn="1" aria-pressed="' + F.warn + '"><span>Seulement les adresses à vérifier</span><i class="bascule"></i></button></section>' : '');
+  $('#fsVoir').textContent = vis ? 'Voir ' + vis + ' lieu' + (vis > 1 ? 'x' : '') : 'Aucun lieu';
+  $('#fsVoir').disabled = !vis;
+  $('#fsEffacer').disabled = !nbFiltres();
+}
+$('#fsModal').addEventListener('click', ev => {
+  if (ev.target === $('#fsModal') || ev.target.closest('#fsFermer')) return fsFermer();
+  if (ev.target.closest('#fsVoir')) { fsFermer(); if (isMobile()) $('#panel').classList.remove('open'); cadrer(); return; }
+  if (ev.target.closest('#fsEffacer')) { F.types = new Set(['ehpad', 'ent']); F.cat.clear(); F.st.clear(); F.warn = false; F.com = null; render(); return; }
+  const b = ev.target.closest('button'); if (!b) return;
+  if (b.dataset.fstype) {
+    const t = b.dataset.fstype;
+    if (F.types.has(t) && F.types.size > 1) F.types.delete(t); else F.types.add(t);
+    const base = DATA.filter(e => F.types.has(e.type));
+    F.cat.forEach(k => { if (!base.some(e => e.cats.some(c => c.k === k))) F.cat.delete(k); });
+    F.st.forEach(k => { if (!base.some(e => e.st.key === k)) F.st.delete(k); });
+  } else if (b.dataset.fscat) { const k = b.dataset.fscat; F.cat.has(k) ? F.cat.delete(k) : F.cat.add(k); }
+  else if (b.dataset.fsst) { const k = b.dataset.fsst; F.st.has(k) ? F.st.delete(k) : F.st.add(k); }
+  else if (b.dataset.fsraz) (b.dataset.fsraz === 'cat' ? F.cat : F.st).clear();
+  else if (b.dataset.fswarn) F.warn = !F.warn;
+  else return;
+  render();
+});
+document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && $('#fsModal').classList.contains('ouvert')) fsFermer(); });
+$('#ouvrirFiltres').addEventListener('click', fsOuvrir);
+/* ---------- Stylo ✏️ : modifier la fiche d'une entreprise ou d'un EHPAD, enregistrée directement dans le Sheets ----------
+   n8n lit la ligne (toutes les colonnes, avec les listes déroulantes du Sheets) puis écrit seulement les cases changées.
+   Réseaux : lien, @compte ou simple nom → le lien complet est recréé. Même mot de passe que AlphaDiag. */
+const FI_RS = {
+  site:      { l:'Site web',  c:'#334155', ic:'🌐' },
+  facebook:  { l:'Facebook',  c:'#1877F2', ic:'f',  dom:/facebook\.com|fb\.com/i },
+  instagram: { l:'Instagram', c:'#D6336C', ic:'◎',  dom:/instagram\.com/i },
+  tiktok:    { l:'TikTok',    c:'#111827', ic:'♪',  dom:/tiktok\.com/i },
+  youtube:   { l:'YouTube',   c:'#E62117', ic:'▶',  dom:/youtube\.com|youtu\.be/i },
+  linkedin:  { l:'LinkedIn',  c:'#0A66C2', ic:'in', dom:/linkedin\.com/i },
+};
+const fiReseau = n => /^(site|url)/.test(n) ? 'site' : /^facebook|^fb\b/.test(n) ? 'facebook' : /^insta/.test(n) ? 'instagram' : /^tik ?tok/.test(n) ? 'tiktok' : /^you ?tube/.test(n) ? 'youtube' : /^linked ?in/.test(n) ? 'linkedin' : '';
+// Ce que l'on tape (lien, @compte, nom) → ce qui part dans le Sheets + aperçu
+function fiLien(k, brut){
+  const v = String(brut || '').replace(/[\s\u00a0]+/g, ' ').trim();
+  if (!v) return { val:'' };
+  if (ABSENT.test(v)) return { val:v, info:'Noté « n\'existe pas » : le diag ne le cherchera pas.' };
+  const autre = Object.keys(FI_RS).find(r => r !== k && FI_RS[r].dom && FI_RS[r].dom.test(v));
+  if (autre) return { val:v, err:'C\'est un lien ' + FI_RS[autre].l + ', pas ' + (k === 'site' ? 'un site web' : FI_RS[k].l) + '.' };
+  const h = v.replace(/^@/, '').replace(/\/+$/, '');
+  const sansEspace = !/\s/.test(h);
+  const propre = u => 'https://' + u.replace(/^https?:\/\//i, '').replace(/^(m\.|mobile\.|fr-fr\.|fr\.)/i, 'www.').replace(/[?#].*$/, '');
+  switch (k) {
+    case 'site':
+      if (/^https?:\/\//i.test(v)) return { val:v, url:v };
+      if (/^[\w-]+(\.[\w-]+)+(\/\S*)?$/i.test(v)) return { val:'https://' + v.replace(/^\/+/, ''), url:'https://' + v };
+      return { val:v, err:'Adresse de site incomplète (ex. : monsite.fr).' };
+    case 'instagram': {
+      const m = v.match(/instagram\.com\/([A-Za-z0-9._]{1,30})/i);
+      const u = m ? m[1] : sansEspace && /^[A-Za-z0-9._]{1,30}$/.test(h) ? h : '';
+      return u ? { val:'https://www.instagram.com/' + u + '/', url:'https://www.instagram.com/' + u + '/' } : { val:v, err:'Un compte Instagram n\'a pas d\'espace : tape son @ (ex. @boulangerie.martin).' };
+    }
+    case 'tiktok': {
+      const m = v.match(/tiktok\.com\/@([A-Za-z0-9._-]+)/i);
+      const u = m ? m[1] : sansEspace && /^[A-Za-z0-9._-]{2,40}$/.test(h) ? h : '';
+      return u ? { val:'https://www.tiktok.com/@' + u, url:'https://www.tiktok.com/@' + u } : { val:v, err:'Un compte TikTok n\'a pas d\'espace : tape son @.' };
+    }
+    case 'youtube': {
+      if (FI_RS.youtube.dom.test(v)) return { val:propre(v), url:propre(v) };
+      if (/^UC[\w-]{22}$/.test(h)) return { val:'https://www.youtube.com/channel/' + h, url:'https://www.youtube.com/channel/' + h };
+      return sansEspace ? { val:'https://www.youtube.com/@' + h, url:'https://www.youtube.com/@' + h } : { val:v, err:'Tape le @ de la chaîne YouTube (sans espace).' };
+    }
+    case 'facebook': {
+      if (FI_RS.facebook.dom.test(v)) { const u = /profile\.php\?id=\d+/.test(v) ? 'https://www.facebook.com/' + v.match(/profile\.php\?id=\d+/)[0] : propre(v).replace(/\/+$/, ''); return { val:u, url:u }; }
+      return sansEspace ? { val:'https://www.facebook.com/' + h, url:'https://www.facebook.com/' + h }
+        : { val:v, url:'https://www.facebook.com/search/pages/?q=' + encodeURIComponent(v), info:'Nom de page : le diag retrouvera le lien tout seul.' };
+    }
+    case 'linkedin': {
+      if (FI_RS.linkedin.dom.test(v)) { const u = propre(v); return { val:u, url:u }; }
+      return sansEspace ? { val:'https://www.linkedin.com/company/' + h.toLowerCase() + '/', url:'https://www.linkedin.com/company/' + h.toLowerCase() + '/' }
+        : { val:v, url:'https://www.linkedin.com/search/results/companies/?keywords=' + encodeURIComponent(v), info:'Nom de la page : le diag retrouvera le lien tout seul.' };
+    }
+  }
+  return { val:v };
+}
+
+const FI_GROUPES = [
+  ['id', 'Identité', '🏢'], ['rs', 'Site et réseaux sociaux', '📱'], ['co', 'Adresse et coordonnées', '📍'],
+  ['ct', 'Contact', '👤'], ['su', 'Suivi de prospection', '📌'], ['au', 'Autres informations', '🗂️'],
+];
+function fiGroupe(c){
+  const n = norm(c.titre);
+  if (/^abonne|^relations?\b/.test(n) || fiReseau(n)) return 'rs';
+  if (/^(statut|retour|date|commentaire|remarque|note|prochaine|relance)/.test(n)) return 'su';
+  if (/contact|interlocuteur|coordonnees/.test(n)) return 'ct';
+  if (!/[a-z]/.test(n) || /^(entreprise|nom de l|nom$|entite|societe|raison|enseigne|secteur|categorie|activite|metier|siren|siret|forme)/.test(n)) return 'id';
+  if (/^(adresse|ville|commune|code postal|cp$|tel|e-?mail|courriel|position)/.test(n)) return 'co';
+  return 'au';
+}
+const fiIsoDate = v => { const m = String(v || '').match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/); return m ? m[3] + '-' + m[2].padStart(2, '0') + '-' + m[1].padStart(2, '0') : /^\d{4}-\d{2}-\d{2}/.test(String(v)) ? String(v).slice(0, 10) : ''; };
+const fiFrDate = iso => { const m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[3] + '/' + m[2] + '/' + m[1] : ''; };
+const FI = { e:null, base:'', cols:[], avant:{}, ligne:0 };
+
+function fiOuvrir(e){
+  if (!AD) { toast('Adresse n8n absente : la modification depuis la carte n\'est pas branchée.'); return; }
+  FI.e = e; FI.base = e.type === 'ent' ? 'ent' : 'ehpad'; FI.cols = []; FI.avant = {};
+  const cat = e.cat || { c:'#7C3AED', l:'' };
+  $('#fiType').textContent = (FI.base === 'ent' ? 'Entreprise' : 'Établissement') + (cat.l ? ' · ' + cat.l : '');
+  $('#fiType').style.setProperty('--c', cat.c);
+  $('#fiNom').textContent = e.nom;
+  $('#fiErr').textContent = ''; $('#fiErr').hidden = true;
+  $('#fiModal').classList.add('ouvert'); $('#fiModal').setAttribute('aria-hidden', 'false');
+  document.body.classList.add('fi-ouvert');
+  fiCharger();
+}
+function fiFermer(){ $('#fiModal').classList.remove('ouvert'); $('#fiModal').setAttribute('aria-hidden', 'true'); document.body.classList.remove('fi-ouvert'); }
+function fiParams(extra){ const e = FI.e; return { mdp:adMdp, base:FI.base, nom:e.nom, ligne:e.ligne || '', adresse:e.adresse || '', siren:String(e.siren || '').replace(/\D/g, ''), ...extra }; }
+function fiMdp(msg){
+  $('#fiCorps').innerHTML = '<div class="fi-mdp"><span class="fi-cle">🔒</span><b>Mot de passe AlphaDiag</b><p>' + esc(msg || 'Le même que pour lancer un diagnostic. Demandé une seule fois sur cet appareil.') + '</p>' +
+    '<input id="fiMdpIn" type="password" autocomplete="current-password" placeholder="Mot de passe"><button type="button" class="fi-p" id="fiMdpOk">Ouvrir la fiche</button></div>';
+  $('#fiPied').hidden = true;
+  const go = () => { const v = $('#fiMdpIn').value.trim(); if (!v) return; adMdp = v; store.set('ad:mdp', v); fiCharger(); };
+  $('#fiMdpOk').onclick = go; $('#fiMdpIn').onkeydown = ev => { if (ev.key === 'Enter') go(); };
+  setTimeout(() => $('#fiMdpIn') && $('#fiMdpIn').focus(), 250);
+}
+async function fiCharger(){
+  if (!adMdp) return fiMdp();
+  $('#fiPied').hidden = true;
+  $('#fiCorps').innerHTML = '<div class="fi-charge"><i></i><i></i><i></i><p>Lecture de la ligne dans le Sheets…</p></div>';
+  try {
+    const d = await adApi('fiche', fiParams({ action:'lire' }), true);
+    FI.cols = d.colonnes || []; FI.ligne = d.ligne;
+    FI.avant = Object.fromEntries(FI.cols.map(c => [c.titre, c.valeur]));
+    fiDessiner();
+  } catch (err) {
+    if (err.code === 'mot_de_passe') { adMdp = ''; store.set('ad:mdp', ''); return fiMdp('Mot de passe incorrect, réessaie.'); }
+    $('#fiCorps').innerHTML = '<div class="fi-erreur"><b>Impossible d\'ouvrir la fiche</b><p>' + esc(err.message) + '</p><button type="button" class="fi-p" id="fiReessai">Réessayer</button></div>';
+    $('#fiReessai').onclick = fiCharger;
+  }
+}
+const fiCoulListe = (c, o) => /^statut/.test(norm(c.titre)) ? statut(o).c : !/[a-z]/.test(norm(c.titre)) || /^(entite|categorie|secteur)/.test(norm(c.titre)) ? couleurCat(o) : /^retour/.test(norm(c.titre)) ? (/^oui/i.test(o) ? '#1f9d55' : /^non/i.test(o) ? '#d64545' : '#e8a317') : '#7C3AED';
+function fiSuggestions(c){
+  const n = norm(c.titre);
+  if (FI.base === 'ent' && /^(secteur|categorie|activite)/.test(n)) return CAT_FIXES.slice(3, 14).map(x => x[0]);
+  if (/^statut/.test(n)) return [...new Set(DATA.filter(e => e.type === FI.e.type).map(e => e.st.label))].slice(0, 8);
+  return [];
+}
+function fiChamp(c, abo){
+  const n = norm(c.titre), id = 'fi' + c.i, v = c.valeur || '';
+  const aide = c.aide ? '<p class="fi-aide">' + esc(c.aide) + '</p>' : '';
+  const lab = '<label for="' + id + '">' + esc(c.label || c.titre) + '</label>';
+  if (c.type === 'liste') {
+    const opts = [...c.options]; if (v && !opts.includes(v)) opts.push(v);
+    return '<div class="fi-champ" data-i="' + c.i + '">' + '<span class="fi-lab">' + esc(c.label || c.titre) + '</span>' +
+      '<div class="fi-pills" role="radiogroup" data-titre="' + esc(c.titre) + '" data-type="liste" data-val="' + esc(v) + '">' +
+      opts.map(o => '<button type="button" role="radio" aria-checked="' + (o === v) + '" data-v="' + esc(o) + '" style="--c:' + fiCoulListe(c, o) + '"><i></i>' + esc(o) + '</button>').join('') + '</div>' + aide + '</div>';
+  }
+  const k = c.type === 'lien' ? fiReseau(n) : '';
+  if (k) {
+    const r = FI_RS[k];
+    const a = abo ? '<div class="fi-abo"><input id="fi' + abo.i + '" data-titre="' + esc(abo.titre) + '" data-type="nombre" inputmode="numeric" autocomplete="off" value="' + esc(abo.valeur || '') + '" placeholder="0" aria-label="' + esc(abo.label || abo.titre) + '"><span>' + (/relation/i.test(abo.titre) ? 'relations' : 'abonnés') + '</span></div>' : '';
+    return '<div class="fi-champ fi-res" data-i="' + c.i + '" style="--c:' + r.c + '"><span class="fi-logo">' + r.ic + '</span><div class="fi-resc">' + lab +
+      '<div class="fi-ligne"><input id="' + id + '" data-titre="' + esc(c.titre) + '" data-type="lien" data-res="' + k + '" value="' + esc(v) + '" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="' + (k === 'site' ? 'monsite.fr' : 'lien, @compte ou nom') + '">' + a + '</div>' +
+      '<p class="fi-apercu" data-apercu="' + id + '"></p></div></div>';
+  }
+  if (c.type === 'nombre') return '<div class="fi-champ" data-i="' + c.i + '">' + lab + '<input id="' + id + '" data-titre="' + esc(c.titre) + '" data-type="nombre" inputmode="numeric" value="' + esc(v) + '">' + aide + '</div>';
+  if (c.type === 'date') return '<div class="fi-champ" data-i="' + c.i + '">' + lab + '<div class="fi-ligne"><input id="' + id + '" type="date" data-titre="' + esc(c.titre) + '" data-type="date" value="' + esc(fiIsoDate(v)) + '"><button type="button" class="fi-mini" data-auj="' + id + '">Aujourd\'hui</button></div>' + aide + '</div>';
+  if (c.type === 'long') return '<div class="fi-champ fi-large" data-i="' + c.i + '">' + lab + '<textarea id="' + id + '" data-titre="' + esc(c.titre) + '" data-type="texte" rows="3">' + esc(v) + '</textarea>' + aide + '</div>';
+  const type = c.type === 'email' ? 'email' : c.type === 'tel' ? 'tel' : 'text';
+  const act = c.type === 'tel' ? '<a class="fi-mini" data-act="tel" href="#">Appeler</a>' : c.type === 'email' ? '<a class="fi-mini" data-act="mail" href="#">Écrire</a>' : /^position/.test(n) ? '<button type="button" class="fi-mini" data-gps="' + id + '">📍 Ma position</button>' : '';
+  const sug = fiSuggestions(c);
+  return '<div class="fi-champ' + (/^(adresse|nom|entreprise)/.test(n) || !/[a-z]/.test(n) ? ' fi-large' : '') + '" data-i="' + c.i + '">' + lab +
+    '<div class="fi-ligne"><input id="' + id + '" type="' + type + '" data-titre="' + esc(c.titre) + '" data-type="texte" value="' + esc(v) + '"' + (type === 'tel' ? ' inputmode="tel"' : type === 'email' ? ' inputmode="email" autocapitalize="off"' : '') + '>' + act + '</div>' +
+    (sug.length ? '<div class="fi-pills fi-sug" data-pour="' + id + '">' + sug.map(o => '<button type="button" data-v="' + esc(o) + '" style="--c:' + fiCoulListe(c, o) + '"><i></i>' + esc(o) + '</button>').join('') + '</div>' : '') + aide + '</div>';
+}
+function fiDessiner(){
+  const cols = FI.cols.filter(c => !c.verrou);
+  const abos = new Map();
+  cols.forEach(c => { const n = norm(c.titre); if (/^(abonne|relation)/.test(n)) { const k = fiReseau(n.replace(/^(abonnes?|relations?)\s*/, '')); if (k) abos.set(k, c); } });
+  const html = FI_GROUPES.map(([g, titre, ic]) => {
+    const champs = cols.filter(c => fiGroupe(c) === g && !(g === 'rs' && /^(abonne|relation)/.test(norm(c.titre)) && abos.get(fiReseau(norm(c.titre).replace(/^(abonnes?|relations?)\s*/, ''))) === c));
+    if (!champs.length) return '';
+    return '<section class="fi-sec fi-' + g + '"><h3><span>' + ic + '</span>' + titre + '</h3><div class="fi-grille">' +
+      champs.map(c => fiChamp(c, g === 'rs' && c.type === 'lien' ? abos.get(fiReseau(norm(c.titre))) : null)).join('') + '</div></section>';
+  }).join('');
+  $('#fiCorps').innerHTML = '<p class="fi-ligneSheets">Ligne ' + FI.ligne + ' du Sheets · les cases modifiées sont surlignées</p>' + html;
+  $('#fiPied').hidden = false;
+  $('#fiCorps').querySelectorAll('[data-res]').forEach(fiApercu);
+  fiSugMarquer();
+  fiCompter();
+}
+function fiApercu(inp){
+  const p = $('#fiCorps').querySelector('[data-apercu="' + inp.id + '"]'); if (!p) return;
+  const r = fiLien(inp.dataset.res, inp.value);
+  p.className = 'fi-apercu' + (r.err ? ' err' : r.info ? ' info' : '');
+  p.innerHTML = r.err ? '⚠ ' + esc(r.err) : r.url ? '→ <a href="' + esc(r.url) + '" target="_blank" rel="noopener">' + esc(r.url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')) + '</a>' + (r.info ? ' · ' + esc(r.info) : '') : r.info ? esc(r.info) : '';
+}
+// Valeurs actuelles du formulaire, au format du Sheets
+function fiValeurs(){
+  const out = {};
+  $('#fiCorps').querySelectorAll('[data-titre]').forEach(x => {
+    const t = x.dataset.titre, ty = x.dataset.type;
+    out[t] = ty === 'liste' ? x.dataset.val || '' : ty === 'date' ? fiFrDate(x.value) : ty === 'lien' ? fiLien(x.dataset.res, x.value).val : ty === 'nombre' ? String(x.value).trim() : String(x.value).replace(/\s+$/, '');
+  });
+  return out;
+}
+const fiMeme = (a, b, t) => {
+  const ty = (FI.cols.find(c => c.titre === t) || {}).type;
+  if (ty === 'nombre' || /^(abonne|relation)/.test(norm(t))) return nbAbonnes(a) === nbAbonnes(b);
+  if (ty === 'date') return fiIsoDate(a) === fiIsoDate(b);
+  const k = ty === 'lien' ? fiReseau(norm(t)) : '';
+  if (k) return fiLien(k, a).val === fiLien(k, b).val;   // un @compte déjà noté n'est pas réécrit tant qu'on n'y touche pas
+  return norm(a) === norm(b);
+};
+function fiChangements(){ const v = fiValeurs(); return Object.fromEntries(Object.entries(v).filter(([t, x]) => !fiMeme(x, FI.avant[t] || '', t))); }
+function fiCompter(){
+  const ch = fiChangements(), n = Object.keys(ch).length;
+  $('#fiCorps').querySelectorAll('.fi-champ').forEach(champ => champ.classList.toggle('modif', [...champ.querySelectorAll('[data-titre]')].some(x => Object.prototype.hasOwnProperty.call(ch, x.dataset.titre))));
+  $('#fiOk').disabled = !n;
+  $('#fiOk').textContent = n ? 'Enregistrer · ' + n + ' modification' + (n > 1 ? 's' : '') : 'Aucune modification';
+}
+async function fiEnregistrer(){
+  const ch = fiChangements(); if (!Object.keys(ch).length) return;
+  const erreurs = [...$('#fiCorps').querySelectorAll('.fi-apercu.err')].filter(p => { const i = $('#' + p.dataset.apercu); return i && Object.prototype.hasOwnProperty.call(ch, i.dataset.titre); });
+  if (erreurs.length && !confirm('Un lien de réseau semble incorrect. Enregistrer quand même ?')) return;
+  const avant = Object.fromEntries(Object.keys(ch).map(t => [t, FI.avant[t] || '']));
+  $('#fiOk').disabled = true; $('#fiOk').textContent = 'Enregistrement…'; $('#fiErr').hidden = true;
+  try {
+    const d = await adApi('fiche', fiParams({ action:'ecrire', apres:JSON.stringify(ch), avant:JSON.stringify(avant) }), true);
+    const e = FI.e, base = FI.base;
+    const nomCol = FI.cols.find(c => fiGroupe(c) === 'id' && /^(entreprise|nom)/.test(norm(c.titre)));
+    const nouveauNom = nomCol && ch[nomCol.titre] ? ch[nomCol.titre].trim() : e.nom;
+    fiMemoriser(base, e.nom, nouveauNom, { ...ch, ...(d.valeurs || {}) });
+    fiFermer();
+    toast('✓ ' + (d.message || 'Enregistré dans le Sheets'));
+    await load();
+    const n = DATA.find(x => x.type === e.type && norm(x.nom) === norm(nouveauNom));
+    if (n && mk.get(n.key) && map.hasLayer(mk.get(n.key))) mk.get(n.key).openPopup();
+  } catch (err) {
+    if (err.code === 'mot_de_passe') { adMdp = ''; store.set('ad:mdp', ''); }
+    $('#fiErr').textContent = err.message; $('#fiErr').hidden = false;
+    fiCompter();
+  }
+}
+
+// La carte relit le Sheets toutes les minutes ; le CSV publié peut avoir quelques minutes de retard :
+// les valeurs enregistrées restent appliquées jusqu'à ce que le Sheets les renvoie (15 min au plus)
+let FI_MEM = (store.get('fiche:mem') || []).filter(o => Date.now() - o.t < 15 * 60000);
+function fiCle(titre, base){
+  const n = norm(titre);
+  if (!/[a-z]/.test(n)) return 'entite';
+  const H = base === 'ent' ? HEAD_ENT : HEAD;
+  return Object.keys(H).find(k => H[k].test(n)) || '';
+}
+function fiMemoriser(base, avant, apres, vals){
+  const v = {};
+  Object.entries(vals).forEach(([t, x]) => { const k = fiCle(t, base); if (k && !(k in v)) v[k] = x; });
+  FI_MEM = FI_MEM.filter(o => !(o.base === base && (norm(o.apres) === norm(avant))));
+  FI_MEM.push({ base, avant, apres, v, t:Date.now() });
+  store.set('fiche:mem', FI_MEM);
+}
+function fiAppliquer(rows, base){
+  FI_MEM = FI_MEM.filter(o => Date.now() - o.t < 15 * 60000);
+  if (!FI_MEM.length || !Array.isArray(rows)) return rows;
+  FI_MEM.filter(o => o.base === base).forEach(o => {
+    rows.forEach(r => {
+      if (norm(r.nom) !== norm(o.avant) && norm(r.nom) !== norm(o.apres)) return;
+      const aJour = Object.entries(o.v).every(([k, x]) => norm(r[k]) === norm(x) || (k.startsWith('ab_') && nbAbonnes(r[k]) === nbAbonnes(x)));
+      if (aJour) o.fait = true; else Object.assign(r, o.v);
+    });
+  });
+  FI_MEM = FI_MEM.filter(o => !o.fait);
+  store.set('fiche:mem', FI_MEM);
+  return rows;
+}
+
+// ---------- Interactions du formulaire ----------
+$('#fiModal').addEventListener('click', ev => {
+  if (ev.target === $('#fiModal') || ev.target.closest('#fiFermer') || ev.target.closest('#fiAnnuler')) {
+    if (Object.keys(FI.cols.length ? fiChangements() : {}).length && !confirm('Fermer sans enregistrer les modifications ?')) return;
+    return fiFermer();
+  }
+  if (ev.target.closest('#fiOk')) return fiEnregistrer();
+  const pill = ev.target.closest('.fi-pills button');
+  if (pill) {
+    const g = pill.parentElement;
+    if (g.classList.contains('fi-sug')) { const i = $('#' + g.dataset.pour); i.value = pill.dataset.v; i.dispatchEvent(new Event('input', { bubbles:true })); return; }
+    const deja = pill.getAttribute('aria-checked') === 'true';
+    g.querySelectorAll('button').forEach(b => b.setAttribute('aria-checked', 'false'));
+    if (!deja) pill.setAttribute('aria-checked', 'true');
+    g.dataset.val = deja ? '' : pill.dataset.v;
+    return fiCompter();
+  }
+  const auj = ev.target.closest('[data-auj]');
+  if (auj) { const i = $('#' + auj.dataset.auj); i.value = new Date().toLocaleDateString('sv-SE'); return fiCompter(); }
+  const gps = ev.target.closest('[data-gps]');
+  if (gps) {
+    const i = $('#' + gps.dataset.gps); gps.textContent = '📍 …';
+    navigator.geolocation.getCurrentPosition(p => { i.value = p.coords.latitude.toFixed(6) + ', ' + p.coords.longitude.toFixed(6); gps.textContent = '📍 Ma position'; fiCompter(); },
+      () => { gps.textContent = '📍 Ma position'; toast('Position indisponible : autorise la localisation.'); }, { enableHighAccuracy:true, timeout:12000 });
+    return;
+  }
+  const act = ev.target.closest('[data-act]');
+  if (act) { ev.preventDefault(); const i = act.parentElement.querySelector('input'); const v = String(i.value || '').trim(); if (v) location.href = (act.dataset.act === 'tel' ? 'tel:' + v.replace(/\s/g, '') : 'mailto:' + v); }
+});
+function fiSugMarquer(){ $('#fiCorps').querySelectorAll('.fi-sug').forEach(g => { const v = norm(($('#' + g.dataset.pour) || {}).value); g.querySelectorAll('button').forEach(b => b.classList.toggle('on', norm(b.dataset.v) === v)); }); }
+$('#fiModal').addEventListener('input', ev => { if (ev.target.dataset.res) fiApercu(ev.target); fiSugMarquer(); fiCompter(); });
+$('#fiModal').addEventListener('change', fiCompter);
+document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && $('#fiModal').classList.contains('ouvert')) $('#fiFermer').click(); });
+document.addEventListener('click', ev => {
+  const b = ev.target.closest('[data-fiche]'); if (!b) return;
+  const e = DATA.find(x => x.key === b.dataset.fiche); if (e) fiOuvrir(e);
+});
+const crayon = e => AD ? '<button type="button" class="fi-crayon" data-fiche="' + esc(e.key) + '" title="Modifier la fiche" aria-label="Modifier la fiche"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></button>' : '';
+
 /* ---------- GPS : itinéraire dans l'appli du téléphone ---------- */
 const PLAT = (() => {
   const ua = navigator.userAgent || '';
@@ -1566,8 +2204,8 @@ function popup(e){
     ['Email', e.email ? '<a href="mailto:' + esc(e.email) + '">' + esc(e.email) + '</a>' : ''],
     ['Dernier contact', esc(e.date)], ['Retour', esc(e.retour)]].filter(r => r[1]);
   const sheet = CONFIG.SHEET_URL && e.ligne ? CONFIG.SHEET_URL.replace(/[#?].*$/, '') + '#gid=0&range=A' + e.ligne : '';
-  return '<div class="pop">' +
-    '<span class="st" style="--c:' + e.st.c + '">' + esc(e.st.label) + '</span>' +
+  return '<div class="pop">' + crayon(e) +
+    '<span class="st" style="--c:' + e.st.c + '">' + esc(e.st.label) + '</span><span class="ent">' + esc(e.cat ? e.cat.l : 'EHPAD') + '</span>' +
     '<h3>' + esc(e.nom) + '</h3>' +
     '<p class="adr">' + esc(e.adresse) + '</p>' +
     '<p class="com">' + esc(e.commune) + (e.dup.length ? ' · <span class="tag">doublon ×' + (e.dup.length + 1) + '</span>' : '') + '</p>' +
@@ -1612,7 +2250,7 @@ function popupEnt(e){
     ['Dernier contact', esc(e.date)], ['Retour', esc(e.retour)]].filter(r => r[1]);
   const gidS = (CONFIG.SHEET_ENTREPRISES_URL.match(/[?&#]gid=(\d+)/) || [])[1] || '0';
   const sheet = CONFIG.SHEET_ENTREPRISES_URL && e.ligne ? CONFIG.SHEET_ENTREPRISES_URL.replace(/[#?].*$/, '') + '#gid=' + gidS + '&range=A' + e.ligne : '';
-  return '<div class="pop">' +
+  return '<div class="pop">' + crayon(e) +
     '<span class="st" style="--c:' + e.st.c + '">' + esc(e.st.label) + '</span><span class="ent">Entreprise' + (e.secteur ? ' · ' + esc(e.secteur) : '') + '</span>' +
     '<h3>' + esc(e.nom) + '</h3>' +
     (norm(e.adresse) !== norm(e.commune) ? '<p class="adr">' + esc(e.adresse) + '</p>' : '') +
@@ -1640,7 +2278,7 @@ function selectItem(k){
 
 function focusItem(k){
   const m = mk.get(k), e = DATA.find(x => x.key === k);
-  if (!m || !e) { toast('Cet établissement n\'a pas encore de position.'); return; }
+  if (!m || !e) { if (e && AD) { toast('Pas encore de position : complète l\'adresse ou la position manuelle.'); fiOuvrir(e); } else toast('Cet établissement n\'a pas encore de position.'); return; }
   if (isMobile()) $('#panel').classList.remove('open');
   setTimeout(() => {
     map.invalidateSize();
@@ -1811,7 +2449,7 @@ async function load(){
     ]);
     if (ents) { ENT_ROWS = ents; entErr = false; }
     else if (!entErr) { entErr = true; toast('Sheets Entreprises injoignable : vérifiez le lien SOURCE_ENTREPRISES (Publier sur le Web, format CSV).'); }
-    const items = [...prepare(rows), ...prepare(ENT_ROWS, 'ent')];
+    const items = [...prepare(fiAppliquer(rows, 'ehpad')), ...prepare(fiAppliquer(ENT_ROWS, 'ent'), 'ent')];
     const fresh = prevKeys ? items.filter(e => !prevKeys.has(e.key)) : [];
     prevKeys = new Set(items.map(e => e.key));
     DATA = items; lastOK = Date.now();
@@ -1845,7 +2483,7 @@ $('#types').addEventListener('click', ev => {
   F.st.forEach(k => { if (!base.some(e => e.st.key === k)) F.st.delete(k); });
   if (F.com && !base.some(e => e.grp === F.com)) F.com = null;
   if (F.warn && !base.some(e => e.prec.warn)) F.warn = false;
-  if (t !== 'ent') F.sect.clear();
+  if (t === 'tout') F.cat.clear(); else F.cat.forEach(k => { if (!base.some(e => e.cats.some(c => c.k === k))) F.cat.delete(k); });
   render();
   cadrer();
 });
@@ -1874,7 +2512,7 @@ function cadrer(){
 }
 $('#list').addEventListener('click', ev => {
   if (!ev.target.closest('#toutVoir')) return;
-  F.types = new Set(['ehpad', 'ent']); F.st.clear(); F.sect.clear(); F.com = null; F.warn = false; F.q = ''; $('#q').value = '';
+  F.types = new Set(['ehpad', 'ent']); F.st.clear(); F.sect.clear(); F.cat.clear(); F.com = null; F.warn = false; F.q = ''; $('#q').value = '';
   render(); fitVar();
 });
 $('#refresh').addEventListener('click', load);
