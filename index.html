@@ -1997,6 +1997,10 @@ async function fiCharger(){
     fiDessiner();
   } catch (err) {
     if (err.code === 'mot_de_passe') { adMdp = ''; store.set('ad:mdp', ''); return fiMdp('Mot de passe incorrect, réessaie.'); }
+    // n8n répond, mais pas sur la route du stylo : le workflow publié est une ancienne version
+    if (err.code === 'reseau' || err.code === 'inactif') {
+      try { const r = await fetch(AD + '/infos?t=' + Date.now(), { cache:'no-store' }); if (r.ok) err.message = "n8n répond, mais le stylo n'y est pas encore : importe le dernier AlphaDiag.json dans n8n (à la place de l'ancien) puis publie-le."; } catch (e2) { /* n8n vraiment injoignable */ }
+    }
     $('#fiCorps').innerHTML = '<div class="fi-erreur"><b>Impossible d\'ouvrir la fiche</b><p>' + esc(err.message) + '</p><button type="button" class="fi-p" id="fiReessai">Réessayer</button></div>';
     $('#fiReessai').onclick = fiCharger;
   }
