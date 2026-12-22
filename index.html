@@ -393,6 +393,9 @@ footer button,footer a{border-radius:13px}
   .sub{display:none}
   .kpi{padding:6px 9px}.kpi b{font-size:22px}
 }
+/* Abonnés notés dans le Sheets (fenêtre « Lancer un diagnostic ») */
+.adab{color:#15803d;font-weight:700;margin-left:6px;white-space:nowrap}
+.adab0{color:#b45309;font-size:12px;margin-left:6px;white-space:nowrap}
 /* ================= Mode GO : entreprises autour de moi ================= */
 .gobtn{position:fixed;z-index:1100;top:calc(env(safe-area-inset-top, 0px) + 12px);left:12px;width:58px;height:58px;border-radius:50%;border:0;padding:0;cursor:pointer;
   background:radial-gradient(circle at 32% 28%,#c084fc 0%,#7c3aed 45%,#4c1d95 100%);color:#fff;
@@ -459,6 +462,8 @@ footer button,footer a{border-radius:13px}
 .pop .gonote{margin:10px 0 0;font-size:12.5px;color:var(--mut)}
 @media (max-width:760px){
   body.go-on #panel{display:none}
+  .gosheet{height:44vh;max-height:none}
+  .gosheet.mini{height:auto}
 }
 @media (min-width:761px){
   .gobtn{top:18px;left:420px}
@@ -467,6 +472,7 @@ footer button,footer a{border-radius:13px}
   .gohead{padding-top:14px}
   .gosheet.mini .golegende{display:flex}.gosheet.mini .goliste{display:block}
 }
+.gorayons .goctr.on{background:#22c55e;border-color:#22c55e;color:#fff}
 </style>
 <main id="map" aria-label="Carte de prospection"></main>
 <div id="toast" role="status"></div>
@@ -788,7 +794,8 @@ function prepare(rows, type = 'ehpad'){
     const located = isFinite(lat) && isFinite(lon) && Math.abs(lat) > 1;
     const e = { ligne:r.ligne, entite:r.entite || '', nom: nom || '(sans nom)', adresse, telephone:r.telephone || '', email:r.email || '', retour:r.retour || '', date:r.date || '', trouve:r.trouve || '', key, dup:[],
       lat: located ? lat : null, lon: located ? lon : null, prec: prec(r.geoloc, located), st: statut(r.statut), type,
-      secteur: String(r.secteur || '').replace(/\s+/g, ' ').trim(), diag: r.diag || '', diagInterne: r.diagInterne || '', diagDate: r.diagDate || '', siren: r.siren || '', site: r.site || '', facebook: r.facebook || '', instagram: r.instagram || '', tiktok: r.tiktok || '', youtube: r.youtube || '', linkedin: r.linkedin || '' };
+      secteur: String(r.secteur || '').replace(/\s+/g, ' ').trim(), diag: r.diag || '', diagInterne: r.diagInterne || '', diagDate: r.diagDate || '', siren: r.siren || '', site: r.site || '', facebook: r.facebook || '', instagram: r.instagram || '', tiktok: r.tiktok || '', youtube: r.youtube || '', linkedin: r.linkedin || '',
+      ab: Object.fromEntries(['facebook', 'instagram', 'tiktok', 'youtube', 'linkedin'].map(k => [k, nbAbonnes(r['ab_' + k])]).filter(x => x[1] !== null)) };
     const c = located ? communeAt(lon, lat) : null;
     e.commune = c ? c.n : (r.commune || cityFromAddr(adresse) || 'Commune inconnue');
     // Hors du Var, la commune est reconnue par son nom et a sa pastille comme les autres
@@ -1012,10 +1019,11 @@ function adValeurs(e){
       } else {
         const autre = Object.keys(AD_DOM).find(r => r !== k && AD_DOM[r].test(v));
         if (autre) err = 'C\'est un lien ' + AD_NOMS[autre] + ', pas ' + (k === 'site' ? 'un site web' : AD_NOMS[k]) + '.';
+        else if (k === 'facebook' && /\s/.test(v) && !AD_DOM.facebook.test(v)) url = v;   // nom de page : n8n cherche son lien
         else url = R[k] ? R[k](v) : v;
       }
     }
-    return { k, l, v, abs, url, err };
+    return { k, l, v, abs, url, err, ab: (e.ab || {})[k] ?? null };
   });
 }
 const adCourt = u => String(u).replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
@@ -1030,7 +1038,9 @@ function adValeurHTML(r, absent){
   if (r.err) return esc(r.err);
   if (r.k === 'siren') return r.url ? esc(adSiren(r.url)) : r.abs ? '<em>aucun</em>' : '<em>vide : n8n le retrouve dans le registre officiel</em>';
   if (absent) return '<em>' + (r.v && !ABSENT.test(r.v) ? 'ne sera pas cherché' : 'vide dans le Sheets : n\'existe pas') + '</em>';
-  if (r.url) return '<a target="_blank" rel="noopener" href="' + esc(r.url) + '">' + esc(adCourt(r.url)) + ' ↗</a>';
+  const ab = r.ab != null ? ' <b class="adab">' + esc(r.ab.toLocaleString('fr-FR')) + (r.k === 'linkedin' ? ' abonnés / relations' : ' abonnés') + '</b>' : r.url && r.k !== 'site' ? ' <span class="adab0">abonnés : à noter dans le Sheets</span>' : '';
+  if (r.url && r.k === 'facebook' && !/^https?:/i.test(r.url)) return 'page « ' + esc(r.url) + ' » : n8n cherchera son lien' + ab;
+  if (r.url) return '<a target="_blank" rel="noopener" href="' + esc(r.url) + '">' + esc(adCourt(r.url)) + ' ↗</a>' + ab;
   return '<em>vide : n8n le cherchera</em>';
 }
 function adDessiner(){
@@ -1077,6 +1087,7 @@ $('#adForm').addEventListener('submit', async ev => {
     if (absent) { absents.push(r.k); continue; }
     if (r.err) { $('#adErr').textContent = r.l + ' : ' + r.err + ' Corrige la ligne du Sheets, ou coche « n\'existe pas ».'; return; }
     if (r.url) p[r.k] = r.url;
+    if (r.ab != null) p['abonnes_' + r.k] = String(r.ab);
   }
   p.absents = absents.join(',');
   const mdp = adMdp || $('#adMdpIn').value.trim();
@@ -1171,13 +1182,14 @@ const GO_SID = (SOURCE_ENT.match(/\/spreadsheets\/d\/([\w-]{20,})/) || [])[1] ||
 const GO_GID = String(qs.get('catalogue') || CONFIG.CATALOGUE_GID || '7300001');
 const GO_AJOUT = String(qs.get('ajout') || CONFIG.N8N_CATALOGUE || '').trim();
 const GO_RAYONS = [[500, '500 m'], [1000, '1 km'], [2000, '2 km']];
-const GO = { on:false, watch:null, pos:null, acc:0, r:+(store.get('go:r') || 500), zone:null, items:[], cat:'', voir:{ nv:true, dj:true },
+const GO = { on:false, watch:null, pos:null, acc:0, r:300, suivre:true, auto:false, zone:null, items:[], cat:'', voir:{ nv:true, dj:true },
   ajouts:store.get('go:ajouts') || {}, jeton:store.get('go:jeton') || '', charge:0, err:'', premier:true, enCours:null };
 const goCouche = L.layerGroup();
 const goMoi = L.layerGroup();
 const goMk = new Map();
 let goCercle = null;
 
+const GO_RMIN = 100, GO_RMAX = 5000;   // rayon couvert par la vue : jamais moins de 100 m ni plus de 5 km
 const goDist = d => d < 1000 ? Math.round(d / 10) * 10 + ' m' : (d / 1000).toFixed(1).replace('.', ',') + ' km';
 const goSiren = s => String(s || '').replace(/\D/g, '').slice(0, 9);
 // Entreprises déjà suivies (onglet Entreprises) : par SIREN, sinon par nom
@@ -1252,7 +1264,7 @@ function goOuvrir(){
 function goFermer(){
   GO.on = false; goDessinerBouton(); document.body.classList.remove('go-on');
   if (GO.watch !== null) navigator.geolocation.clearWatch(GO.watch);
-  GO.watch = null; GO.zone = null; GO.items = []; GO.pos = null; GO.vu = null; GO.liste = ''; GO.opts = '';
+  GO.watch = null; GO.zone = null; GO.items = []; GO.pos = null; GO.vu = null; GO.vuCarte = null; GO.liste = ''; GO.opts = ''; GO.note = '';
   goCouche.clearLayers(); goMoi.clearLayers(); goMk.clear(); goCercle = null;
   map.removeLayer(goCouche); map.removeLayer(goMoi);
   $('#goSheet').hidden = true;
@@ -1262,11 +1274,45 @@ function goErreurPos(e){
   GO.err = e && e.code === 1 ? 'Localisation refusée : autorise la position pour ce site dans les réglages du téléphone.' : 'Position introuvable pour l\'instant… (GPS, réseau)';
   goRendre();
 }
-function goCadrer(){
-  if (!GO.pos || !goCercle) return;
-  const h = isMobile() ? $('#goSheet').offsetHeight : 0, w = isMobile() ? 0 : $('#goSheet').getBoundingClientRect().right;
-  map.flyToBounds(goCercle.getBounds(), { paddingTopLeft:[(w || 0) + 20, 70], paddingBottomRight:[20, h + 20], maxZoom:18, duration:.8 });
+// Partie de la carte que l'on voit vraiment (hors panneau GO, panneau de gauche et bouton GO), en pixels
+function goZoneLibre(){
+  const s = map.getSize(), mr = map.getContainer().getBoundingClientRect(), sh = $('#goSheet');
+  if (isMobile()) {
+    const bas = sh.hidden ? mr.bottom : Math.min(mr.bottom, sh.getBoundingClientRect().top - 8);
+    return { x:0, y:84, w:s.x, h:Math.max(140, bas - mr.top - 84) };
+  }
+  const g = sh.hidden ? 0 : Math.max(0, sh.getBoundingClientRect().right - mr.left + 10);
+  return { x:g, y:0, w:Math.max(220, s.x - g), h:s.y };
 }
+const goMpp = (lat, z) => 40075016.686 * Math.cos(lat * Math.PI / 180) / Math.pow(2, z + 8);   // mètres par pixel
+const goRayonPx = () => { const f = goZoneLibre(); return Math.min(f.w, f.h) / 2 * .9; };
+// Rayon (m) que la carte montre autour de moi au zoom actuel, et zoom qui montre un rayon donné
+const goRayonVue = (z = map.getZoom()) => Math.round(goRayonPx() * goMpp(GO.pos.lat, z));
+const goZoomPour = r => Math.min(19, Math.max(11, Math.log2(40075016.686 * Math.cos(GO.pos.lat * Math.PI / 180) * goRayonPx() / (r * 256))));
+// Place ma position au milieu de la partie visible de la carte
+function goCentrer(z, anim = true){
+  if (!GO.pos) return;
+  z = z == null ? map.getZoom() : z;
+  const f = goZoneLibre(), s = map.getSize();
+  const d = L.point(f.x + f.w / 2 - s.x / 2, f.y + f.h / 2 - s.y / 2);
+  GO.auto = true; clearTimeout(GO.tAuto);
+  map.setView(map.unproject(map.project(GO.pos, z).subtract(d), z), z, { animate:anim, duration:.6 });
+  GO.tAuto = setTimeout(() => { GO.auto = false; }, anim ? 900 : 60);
+}
+const goPopupOuverte = () => [...goMk.values()].some(m => m.isPopupOpen());
+function goSuivre(on){ GO.suivre = on; $('#goCentrer').classList.toggle('on', on); $('#goCentrer').title = on ? 'La carte suit ta marche' : 'Me suivre à nouveau'; }
+// Le rayon de recherche = ce que montre la carte autour de moi (dézoomer étend la recherche)
+function goMajRayon(){
+  if (!GO.on || !GO.pos) return;
+  let r = Math.max(GO_RMIN, Math.min(GO_RMAX, goRayonVue()));
+  if (!GO.suivre) r = Math.max(r, GO.r);   // carte déplacée à la main : on peut étendre, jamais réduire
+  if (Math.abs(r - GO.r) / GO.r < .04) return;
+  GO.r = r;
+  if (goCercle) goCercle.setRadius(r);
+  if (!GO.zone || GO.r * 1.25 > GO.zone.r) goCharger(); else goRendre();
+}
+function goAjusterRayon(){ if (!GO.on || !GO.pos) return; if (GO.suivre) goCentrer(null, true); else goMajRayon(); }
+function goCadrer(r){ if (!GO.pos) return; map.closePopup(); goSuivre(true); goCentrer(r ? goZoomPour(r) : null, true); }
 function goPosition(p){
   if (!GO.on) return;
   const ll = L.latLng(p.coords.latitude, p.coords.longitude);
@@ -1275,19 +1321,22 @@ function goPosition(p){
   L.circle(ll, { radius:GO.acc, color:'#1a73e8', weight:1, fillOpacity:.08, interactive:false }).addTo(goMoi);
   goCercle = L.circle(ll, { radius:GO.r, color:'#7C3AED', weight:2, dashArray:'6 6', fillColor:'#7C3AED', fillOpacity:.05, interactive:false }).addTo(goMoi);
   L.marker(ll, { icon:L.divIcon({ className:'', html:'<div class="me gome"></div>', iconSize:[18, 18], iconAnchor:[9, 9] }), interactive:false, zIndexOffset:3000 }).addTo(goMoi);
-  const loin = !GO.zone || ll.distanceTo(GO.zone.c) > GO.zone.r * .3 || GO.r * 1.35 > GO.zone.r;
+  const loin = !GO.zone || ll.distanceTo(GO.zone.c) > GO.zone.r * .3 || GO.r * 1.25 > GO.zone.r;
   if (loin) goCharger();
   else if (!GO.vu || ll.distanceTo(GO.vu) > 8) { GO.vu = ll; goRendre(); }
-  if (GO.premier) { GO.premier = false; goCadrer(); }
+  if (GO.premier) { GO.premier = false; goSuivre(true); goCentrer(16.5, true); }
+  // la carte suit ma marche ; une fiche ouverte la retient tant que je ne me suis pas éloigné de 40 m
+  else if (GO.suivre && (!GO.vuCarte || ll.distanceTo(GO.vuCarte) > (goPopupOuverte() ? 40 : 3))) { GO.vuCarte = ll; goCentrer(null, true); }
 }
 async function goCharger(){
   if (!GO.pos || GO.enCours) return;
-  const c = GO.pos, r = Math.round(GO.r * 1.35);
+  const c = GO.pos, r = Math.round(GO.r * 1.3);
   const n = ++GO.charge; GO.enCours = true; GO.err = ''; goRendre();
   try {
     const liste = await goLire(c.lat, c.lng, r);
     if (n !== GO.charge || !GO.on) return;
     GO.items = liste; GO.zone = { c, r };
+    GO.note = liste.length >= 3990 ? 'Zone très dense : 4 000 entreprises chargées au maximum, zoome pour tout voir.' : '';
   } catch (e) {
     console.error(e);
     GO.err = e.message === 'sans-gps' ? 'Le Catalogue n\'a pas encore les positions GPS (colonnes Lat / Lon). Remplace le workflow Catalogue PACA dans n8n par la dernière version : il refait l\'import avec les positions.'
@@ -1311,9 +1360,9 @@ function goRendre(){
   const nDj = parCat.filter(o => o.e.dj).length, nNv = parCat.length - nDj;
   // en-tête
   $('#goEtat').textContent = GO.err ? '' : !GO.pos ? 'Localisation en cours…' : GO.enCours && !GO.zone ? 'Lecture du catalogue…'
-    : parCat.length + ' entreprise' + (parCat.length > 1 ? 's' : '') + ' à moins de ' + GO_RAYONS.find(r => r[0] === GO.r)[1] + (GO.acc > 80 ? ' · précision ±' + Math.round(GO.acc) + ' m' : '');
-  $('#goErr').textContent = GO.err; $('#goErr').hidden = !GO.err;
-  $('#goRayons').querySelectorAll('[data-r]').forEach(b => b.classList.toggle('on', +b.dataset.r === GO.r));
+    : parCat.length + ' entreprise' + (parCat.length > 1 ? 's' : '') + ' à moins de ' + goDist(GO.r) + (GO.r >= GO_RMAX ? ' (max)' : '') + (GO.acc > 80 ? ' · précision ±' + Math.round(GO.acc) + ' m' : '');
+  $('#goErr').textContent = GO.err || GO.note || ''; $('#goErr').hidden = !(GO.err || GO.note);
+  $('#goRayons').querySelectorAll('[data-r]').forEach(b => b.classList.toggle('on', Math.abs(GO.r - +b.dataset.r) / +b.dataset.r < .2));
   $('#goNv').classList.toggle('off', !GO.voir.nv); $('#goDj').classList.toggle('off', !GO.voir.dj);
   $('#goNbNv').textContent = nNv; $('#goNbDj').textContent = nDj;
   const cats = [...new Set(tous.map(o => o.x.cat).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'fr'));
@@ -1326,9 +1375,11 @@ function goRendre(){
     : '<li class="vide">' + (GO.err ? '' : !GO.pos || (GO.enCours && !GO.zone) ? 'Un instant…' : tous.length ? 'Rien avec ces filtres.' : 'Aucune entreprise du catalogue dans ce rayon. Essaie un rayon plus grand.') + '</li>';
   if (liste !== GO.liste) { GO.liste = liste; $('#goListe').innerHTML = liste; }
   // carte
-  const garder = new Set(vus.map(o => o.x.siret));
+  const surCarte = vus.slice(0, 800);
+  const garder = new Set(surCarte.map(o => o.x.siret));
+  for (const [k, m] of goMk) if (m.isPopupOpen()) garder.add(k);   // la fiche ouverte reste affichée
   for (const [k, m] of goMk) if (!garder.has(k)) { goCouche.removeLayer(m); goMk.delete(k); }
-  vus.forEach(o => {
+  surCarte.forEach(o => {
     const cls = 'gopin ' + (o.e.dj ? 'dj' : 'nv');
     let m = goMk.get(o.x.siret);
     if (!m) {
@@ -1406,13 +1457,18 @@ async function goAjouter(siret){
 $('#goBtn').addEventListener('click', () => GO.on ? goFermer() : goOuvrir());
 $('#goFermer').addEventListener('click', goFermer);
 $('#goPoignee').addEventListener('click', () => $('#goSheet').classList.toggle('mini'));
+// Glisser la carte à la main : elle arrête de suivre (◎ pour reprendre). Zoom ou dézoom : le rayon suit la vue.
+map.on('dragstart', () => { if (GO.on && GO.suivre && !GO.auto) goSuivre(false); });
+// Zoom à deux doigts : la carte se recentre sur moi si elle me suit ; après chaque mouvement, le rayon suit la vue
+map.on('zoomend', () => { if (GO.on && GO.pos && GO.suivre && !GO.auto) goCentrer(null, true); });
+map.on('moveend', () => { if (!GO.on || !GO.pos) return; clearTimeout(GO.tz); GO.tz = setTimeout(goMajRayon, 250); });
+addEventListener('resize', () => { if (GO.on) setTimeout(goAjusterRayon, 120); });
+// Le panneau GO change de taille (liste réduite, contenu) : la partie visible de la carte aussi
+if (window.ResizeObserver) new ResizeObserver(() => { if (GO.on && GO.pos) { clearTimeout(GO.tr); GO.tr = setTimeout(goAjusterRayon, 150); } }).observe($('#goSheet'));
 $('#goRayons').addEventListener('click', ev => {
   const b = ev.target.closest('button'); if (!b) return;
   if (b.id === 'goCentrer') { goCadrer(); return; }
-  GO.r = +b.dataset.r; store.set('go:r', GO.r);
-  if (goCercle) goCercle.setRadius(GO.r);
-  if (!GO.zone || GO.r * 1.35 > GO.zone.r) goCharger(); else goRendre();
-  goCadrer();
+  goCadrer(+b.dataset.r);   // le zoom change, puis le rayon suit ce que montre la carte
 });
 $('#goNv').addEventListener('click', () => { GO.voir.nv = !GO.voir.nv || !GO.voir.dj; if (!GO.voir.nv && !GO.voir.dj) GO.voir.dj = true; goRendre(); });
 $('#goDj').addEventListener('click', () => { GO.voir.dj = !GO.voir.dj || !GO.voir.nv; if (!GO.voir.nv && !GO.voir.dj) GO.voir.nv = true; goRendre(); });
@@ -1420,6 +1476,7 @@ $('#goCat').addEventListener('change', ev => { GO.cat = ev.target.value; goRendr
 $('#goListe').addEventListener('click', ev => {
   const b = ev.target.closest('button[data-s]'); if (!b) return;
   const m = goMk.get(b.dataset.s); if (!m) return;
+  goSuivre(false);   // je regarde une entreprise : la carte arrête de me suivre (◎ pour reprendre)
   if (isMobile()) $('#goSheet').classList.add('mini');
   setTimeout(() => { map.flyTo(m.getLatLng(), Math.max(map.getZoom(), 17.5), { duration:.6 }); map.once('moveend', () => m.openPopup()); }, isMobile() ? 220 : 0);
 });
@@ -1437,6 +1494,10 @@ document.addEventListener('click', ev => {
 setInterval(() => { if (GO.on && !document.hidden) goRendre(); }, 15000);
 // Lien direct : ?go=1 ouvre le mode GO
 if (qs.get('go') === '1') setTimeout(goOuvrir, 400);
+// Petit accès de contrôle (tests et dépannage depuis la console du navigateur)
+window.goDebug = () => ({ r: GO.r, suivre: GO.suivre, z: map.getZoom(), zone: goZoneLibre(), vue: GO.pos ? goRayonVue() : null,
+  ecart: GO.pos ? (() => { const f = goZoneLibre(), p = map.latLngToContainerPoint(GO.pos); return Math.round(Math.hypot(p.x - (f.x + f.w / 2), p.y - (f.y + f.h / 2))); })() : null });
+window.goZoom = d => map.setZoom(map.getZoom() + d);
 
 /* ---------- GPS : itinéraire dans l'appli du téléphone ---------- */
 const PLAT = (() => {
@@ -1522,11 +1583,20 @@ function popup(e){
     '</div></div>';
 }
 
+// « 1 250 », « 1,2 k », « 433 » → nombre (colonnes « Abonnés … » du Sheets)
+function nbAbonnes(s){
+  let t = String(s == null ? '' : s).toLowerCase().replace(/[\s\u00a0\u202f]/g, '');
+  if (!t) return null;
+  const m = /m$/.test(t) ? 1e6 : /k$/.test(t) ? 1e3 : 1; t = t.replace(/[^0-9.,]/g, '');
+  if (!t) return null;
+  const n = m > 1 ? Math.round(parseFloat(t.replace(',', '.')) * m) : parseInt(t.replace(/[.,]/g, ''), 10);
+  return Number.isFinite(n) && n >= 0 ? n : null;
+}
 const ABSENT = /^(aucun|aucune|non|no|none|n\/?a|-+|—|x|n'?existe pas|pas de compte|pas de site|absent|inexistant|0)$/i;
 const https = v => /^https?:\/\//i.test(v) ? v : 'https://' + v.replace(/^\/+/, '');
 const RESEAUX = [
   ['site', 'Site web', v => https(v)],
-  ['facebook', 'Facebook', v => /facebook\.com|fb\.com/i.test(v) ? https(v) : 'https://www.facebook.com/' + v.replace(/^@/, '').replace(/\s+/g, '')],
+  ['facebook', 'Facebook', v => /facebook\.com|fb\.com/i.test(v) ? https(v) : /\s/.test(v.trim()) ? 'https://www.facebook.com/search/pages/?q=' + encodeURIComponent(v.trim()) : 'https://www.facebook.com/' + v.replace(/^@/, '').replace(/\s+/g, '')],
   ['instagram', 'Instagram', v => /instagram\.com/i.test(v) ? https(v) : 'https://www.instagram.com/' + v.replace(/^@/, '').replace(/\s+/g, '') + '/'],
   ['tiktok', 'TikTok', v => /tiktok\.com/i.test(v) ? https(v) : 'https://www.tiktok.com/@' + v.replace(/^@/, '').replace(/\s+/g, '')],
   ['youtube', 'YouTube', v => /youtube\.com|youtu\.be/i.test(v) ? https(v) : 'https://www.youtube.com/@' + v.replace(/^@/, '').replace(/\s+/g, '')],
@@ -1535,7 +1605,7 @@ const RESEAUX = [
 function popupEnt(e){
   const gm = e.lat !== null ? e.lat.toFixed(6) + ',' + e.lon.toFixed(6) : '';
   const siren = String(e.siren).replace(/\D/g, '').slice(0, 9);
-  const res = RESEAUX.map(([k, l, u]) => { const v = String(e[k] || '').trim(); return !v ? '' : ABSENT.test(v) ? '<span title="N\'existe pas">' + l + '</span>' : '<a target="_blank" rel="noopener" href="' + esc(u(v)) + '">' + l + ' ↗</a>'; }).filter(Boolean).join('');
+  const res = RESEAUX.map(([k, l, u]) => { const v = String(e[k] || '').trim(); return !v ? '' : ABSENT.test(v) ? '<span title="N\'existe pas">' + l + '</span>' : '<a target="_blank" rel="noopener" href="' + esc(u(v)) + '">' + l + ((e.ab || {})[k] != null ? ' · <b>' + esc(e.ab[k].toLocaleString('fr-FR')) + '</b>' : '') + ' ↗</a>'; }).filter(Boolean).join('');
   const rows = [['SIREN', siren.length === 9 ? '<a target="_blank" rel="noopener" href="https://annuaire-entreprises.data.gouv.fr/entreprise/' + siren + '">' + esc(siren.replace(/(\d{3})(?=\d)/g, '$1 ')) + '</a>' : ''],
     ['Téléphone', e.telephone ? '<a href="tel:' + esc(e.telephone.replace(/\s/g, '')) + '">' + esc(e.telephone) + '</a>' : ''],
     ['Email', e.email ? '<a href="mailto:' + esc(e.email) + '">' + esc(e.email) + '</a>' : ''],
@@ -1631,6 +1701,7 @@ async function fromCSV(){
 const HEAD_ENT = { nom:/^(entreprise|nom de l.?entreprise|societe|raison sociale|enseigne|nom$)/, siren:/^(siren|siret)/, site:/^(site|url)/, facebook:/^facebook/,
   instagram:/^instagram/, tiktok:/^tik ?tok/, youtube:/^you ?tube/, linkedin:/^linked ?in/, adresse:/^adresse$|^adresse postale/, ville:/^(ville|commune)/, telephone:/^tel/, email:/^e-?mail|^courriel/,
   statut:/^statut/, retour:/^retour/, date:/^date(?! du diag)/, lat:/^latitude/, lon:/^longitude/, manuel:/^position manuelle/,
+  ab_facebook:/^abonnes? (facebook|fb)/, ab_instagram:/^abonnes? insta/, ab_tiktok:/^abonnes? tik ?tok/, ab_youtube:/^abonnes? you ?tube/, ab_linkedin:/^(abonnes?|relations?) linked ?in/,
   secteur:/^(secteur|activite|domaine|metier|categorie)/, diag:/^diagnostic/, diagInterne:/^fiche interne/, diagDate:/^date du diag/ };
 // Lien normal du Sheets → CSV ; si Google refuse, on passe par l'export « gviz » (même contenu)
 function liensCSV(u){
