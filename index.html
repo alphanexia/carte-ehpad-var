@@ -486,6 +486,36 @@ footer button,footer a{border-radius:13px}
 .gocap[hidden]{display:none}
 .goliste .gosep{padding:10px 16px 4px;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#a5a1d4;list-style:none}
 .gorayons button{min-width:0;padding:0 4px}
+
+/* Recherche d'une adresse (en haut de l'écran) : les entreprises du catalogue autour */
+.goadr{position:fixed;z-index:1150;top:calc(env(safe-area-inset-top, 0px) + 18px);left:84px;right:68px;max-width:440px}
+.goadr form{display:flex;align-items:center;gap:8px;height:46px;padding:0 6px 0 13px;border-radius:15px;background:#fff;color:#14123a;
+  box-shadow:0 0 0 1px rgba(20,18,58,.08),0 8px 22px rgba(20,18,58,.2)}
+.goadr svg{flex:none;color:#7c3aed}
+.goadr form input[type=search],.goadr form input[type=search]:focus{flex:1;width:auto;min-width:0;height:100%;min-height:0;margin:0;padding:0;border:0;border-radius:0;box-shadow:none;outline:none;
+  background:transparent none;font:inherit;font-size:16px;font-weight:600;text-align:left;color:#14123a;-webkit-appearance:none;appearance:none}
+body.adr-ouvert .gobtn{visibility:hidden}
+.goadr input::placeholder{color:#7b7899;font-weight:500}
+.goadr input::-webkit-search-cancel-button{display:none}
+.goadr.actif form{box-shadow:0 0 0 2px #7c3aed,0 8px 22px rgba(76,29,149,.28)}
+.goadrx{flex:none;width:36px;height:36px;border-radius:50%;border:0;background:#f1effa;color:#14123a;font-size:14px;cursor:pointer}
+.gosugg{list-style:none;margin:6px 0 0;padding:6px;border-radius:15px;background:#fff;box-shadow:0 12px 30px rgba(20,18,58,.25);max-height:min(60vh,380px);overflow:auto}
+.gosugg[hidden]{display:none}
+.gosugg button{display:block;width:100%;min-height:48px;padding:8px 10px;border:0;border-radius:10px;background:transparent;text-align:left;font:inherit;color:#14123a;cursor:pointer}
+.gosugg li[aria-selected=true] button,.gosugg button:hover{background:#f1effa}
+.gosugg b{display:block;font-size:14.5px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gosugg small{display:block;font-size:12.5px;color:#5b5780;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gosugg .vide{padding:12px 10px;font-size:13.5px;color:#5b5780}
+/* Repère de l'adresse cherchée */
+.goadrpin{background:none;border:0}
+.goadrpin div{position:relative;width:30px;height:30px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:#14123a;border:3px solid #fff;box-shadow:0 4px 12px rgba(9,10,43,.45)}
+.goadrpin div i{position:absolute;left:50%;top:50%;width:9px;height:9px;margin:-4.5px 0 0 -4.5px;border-radius:50%;background:#F2B33D}
+@media (max-width:760px){
+  .goadr.ouvert{left:8px;right:8px;max-width:none;z-index:1300}
+}
+@media (min-width:761px){
+  .goadr{top:24px;left:494px;right:auto;width:min(400px,calc(100vw - 580px))}
+}
 /* ================= Catégories : pastilles, couleurs, légende ================= */
 .cats{margin-top:6px}
 .cats[hidden]{display:none}
@@ -694,6 +724,14 @@ footer button,footer a{border-radius:13px}
 </div>
 
 <button type="button" id="goBtn" class="gobtn" aria-pressed="false" title="Mode GO : les entreprises autour de moi" aria-label="Mode GO : les entreprises autour de moi"><span>GO</span></button>
+<div class="goadr" id="goAdr">
+  <form id="goAdrForm" role="search" autocomplete="off" novalidate>
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.8-4.8"/></svg>
+    <input id="goAdrIn" type="search" placeholder="Chercher une adresse…" enterkeyhint="search" aria-label="Chercher une adresse : les entreprises autour s'affichent" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+    <button type="button" id="goAdrX" class="goadrx" aria-label="Effacer l'adresse" hidden>✕</button>
+  </form>
+  <ul class="gosugg" id="goSugg" role="listbox" aria-label="Adresses trouvées" hidden></ul>
+</div>
 <section id="goSheet" class="gosheet" aria-label="Entreprises autour de moi" hidden>
   <button type="button" class="gopoignee" id="goPoignee" aria-label="Agrandir ou réduire la liste"></button>
   <div class="gohead">
@@ -772,6 +810,7 @@ const DEMO_ROWS = [{"entite":"EHPAD","nom":"EHPAD Les Tilleuls","adresse":"12 ru
 const qs = new URLSearchParams(location.search);
 const SOURCE = (qs.get('source') || CONFIG.SOURCE || '').trim();
 const SOURCE_ENT = (qs.get('entreprises') || CONFIG.SOURCE_ENTREPRISES || '').trim();
+const PRIVE = false;
 const MODE = !SOURCE ? 'demo' : /output=csv|out:csv|\.csv(\?|$)/i.test(SOURCE) ? 'csv' : 'apps';
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -899,6 +938,10 @@ function zonesZoom(){ const z = map.getZoom(), c = map.getContainer().classList;
 map.on("zoomend", zonesZoom); map.whenReady(zonesZoom);
 
 
+// Un clic qui ferme une fiche ne fait rien d'autre ; de près (rue) ou en mode GO, toucher la carte ne choisit pas la commune
+let ficheAuClic = 0;
+map.on('preclick', () => { if (document.querySelector('.leaflet-popup')) ficheAuClic = Date.now(); });
+const clicCommuneIgnore = () => Date.now() - ficheAuClic < 500 || map.getZoom() >= 12 || (() => { try { return GO.on; } catch (e) { return false; } })();
 // Communes teintées selon le nombre d'EHPAD
 let countBy = new Map();
 const shade = n => n ? Math.min(.08 + (n - 1) * .04, .24) : 0;
@@ -907,7 +950,7 @@ const communes = L.geoJSON(COMMUNES, {
   style: f => { const n = countBy.get(f.properties.i) || 0; return { color:'#040828', weight:.6, opacity:.22, fillColor:'#3d6bff', fillOpacity: shade(n) }; },
   onEachFeature: (f, l) => {
     l.bindTooltip(() => { const n = countBy.get(f.properties.i) || 0, m = entBy.get(f.properties.i) || 0; const vide = F.types.has('ehpad') ? 'aucun EHPAD' : 'aucune entreprise'; return '<b>' + esc(f.properties.n) + '</b> — ' + ([n ? n + ' EHPAD' : '', m ? m + ' entreprise' + (m > 1 ? 's' : '') : ''].filter(Boolean).join(' · ') || vide); }, { sticky:true, className:'ctt', direction:'top', offset:[0, -8] });
-    l.on('click', () => { const n = (countBy.get(f.properties.i) || 0) + (entBy.get(f.properties.i) || 0); if (n) setCommune(f.properties.i); });
+    l.on('click', () => { if (clicCommuneIgnore()) return; const n = (countBy.get(f.properties.i) || 0) + (entBy.get(f.properties.i) || 0); if (n) setCommune(f.properties.i); });
   },
 }).addTo(map);
 
@@ -1218,7 +1261,8 @@ function adValeurs(e){
   const R = Object.fromEntries(RESEAUX.map(([k, , u]) => [k, u]));
   return AD_CH.map(([k, l]) => {
     const v = String(e[k] || '').replace(/[\s\u00a0]+/g, ' ').trim();
-    const abs = ABSENT.test(v) || (!v && k !== 'siren');
+    const ab = (e.ab || {})[k] ?? null;
+    const abs = ABSENT.test(v) || (!v && k !== 'siren' && ab == null);   // des abonnés notés sans lien : le réseau existe, n8n cherche le lien
     let url = '', err = '';
     if (v && !abs) {
       if (k === 'siren') {
@@ -1231,7 +1275,7 @@ function adValeurs(e){
         else url = R[k] ? R[k](v) : v;
       }
     }
-    return { k, l, v, abs, url, err, ab: (e.ab || {})[k] ?? null };
+    return { k, l, v, abs, url, err, ab };
   });
 }
 const adCourt = u => String(u).replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
@@ -1249,7 +1293,7 @@ function adValeurHTML(r, absent){
   const ab = r.ab != null ? ' <b class="adab">' + esc(r.ab.toLocaleString('fr-FR')) + (r.k === 'linkedin' ? ' abonnés / relations' : ' abonnés') + '</b>' : r.url && r.k !== 'site' ? ' <span class="adab0">abonnés : à noter dans le Sheets</span>' : '';
   if (r.url && r.k === 'facebook' && !/^https?:/i.test(r.url)) return 'page « ' + esc(r.url) + ' » : n8n cherchera son lien' + ab;
   if (r.url) return '<a target="_blank" rel="noopener" href="' + esc(r.url) + '">' + esc(adCourt(r.url)) + ' ↗</a>' + ab;
-  return '<em>vide : n8n le cherchera</em>';
+  return '<em>lien vide : n8n le cherchera</em>' + ab;
 }
 function adDessiner(){
   const { e, rows } = adCourant;
@@ -1390,15 +1434,25 @@ const GO_SID = (SOURCE_ENT.match(/\/spreadsheets\/d\/([\w-]{20,})/) || [])[1] ||
 const GO_GID = String(qs.get('catalogue') || CONFIG.CATALOGUE_GID || '7300001');
 const GO_AJOUT = String(qs.get('ajout') || CONFIG.N8N_CATALOGUE || '').trim();
 const GO_RAYONS = [[20, '20 m'], [100, '100 m'], [500, '500 m'], [2000, '2 km']];
-const GO = { on:false, watch:null, pos:null, acc:0, r:300, suivre:true, auto:false, zone:null, items:[], cat:'', voir:{ nv:true, dj:true },
+const GO = { on:false, watch:null, pos:null, acc:0, r:300, suivre:true, ancre:'moi', adr:null, doigts:0, glisse:false, auto:false, zone:null, items:[], cat:'', voir:{ nv:true, dj:true },
   ajouts:store.get('go:ajouts') || {}, jeton:store.get('go:jeton') || '', charge:0, err:'', premier:true, enCours:null };
 const goCouche = L.layerGroup();
 const goMoi = L.layerGroup();
+const goZone = L.layerGroup();   // cercle de recherche + repère de l'adresse cherchée
 const goMk = new Map();
-let goCercle = null;
+let goCercle = null, goAdrMk = null;
 
 const GO_RMIN = 20, GO_RMAX = 5000;   // rayon couvert par la vue : de 20 m (comme un GPS) à 5 km en dézoomant
 const GO_ZONE_MIN = 600;   // le catalogue est lu sur 600 m au moins : dézoomer un peu ne relance pas de lecture
+// Autour de quoi on cherche : « moi » (GPS, la carte me suit), « adr » (adresse cherchée) ou « vue » (carte déplacée à la main : ce qu'elle montre)
+function goRef(){
+  if (GO.ancre === 'adr') return GO.adr ? GO.adr.ll : null;
+  if (GO.ancre === 'moi') return GO.pos;
+  const f = goZoneLibre(); return map.containerPointToLatLng([f.x + f.w / 2, f.y + f.h / 2]);
+}
+const goPointSuivi = () => (GO.ancre === 'adr' ? (GO.adr && GO.adr.ll) : GO.ancre === 'moi' ? GO.pos : null);
+// Les distances affichées partent de l'adresse cherchée, sinon de moi
+const goOrigine = () => (GO.adr ? GO.adr.ll : GO.pos || goRef());
 const goDist = d => d < 1000 ? Math.round(d / 10) * 10 + ' m' : (d / 1000).toFixed(1).replace('.', ',') + ' km';
 const goSiren = s => String(s || '').replace(/\D/g, '').slice(0, 9);
 // Entreprises déjà suivies (onglet Entreprises) : par SIREN, sinon par nom
@@ -1421,7 +1475,11 @@ async function goLire(lat, lon, r){
   const q = 'select * where N >= ' + f(lat - dLat) + ' and N <= ' + f(lat + dLat) + ' and O >= ' + f(lon - dLon) + ' and O <= ' + f(lon + dLon) + ' limit 4000';
   const u = tqx => 'https://docs.google.com/spreadsheets/d/' + GO_SID + '/gviz/tq?tqx=' + tqx + '&headers=1&gid=' + GO_GID + '&tq=' + encodeURIComponent(q) + '&t=' + Date.now();
   let j;
-  try {
+  if (PRIVE) {   // carte privée : la même requête passe par n8n (mot de passe), le Sheets n'est plus partagé
+    const d = await lirePrive('catalogue', { s:f(lat - dLat), n:f(lat + dLat), o:f(lon - dLon), e:f(lon + dLon), gid:GO_GID });
+    const t = String(d.texte || '');
+    j = JSON.parse(t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1));
+  } else try {
     const rep = await fetch(u('out:json')); if (!rep.ok) throw new Error('Sheets ' + rep.status);
     const t = await rep.text();
     j = JSON.parse(t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1));
@@ -1459,16 +1517,24 @@ function goJsonp(u){
   });
 }
 function goDessinerBouton(){ $('#goBtn').classList.toggle('on', GO.on); $('#goBtn').setAttribute('aria-pressed', GO.on); }
-function goOuvrir(){
-  if (!GO_SID) { toast('Mode GO : le lien du Sheets Entreprises manque.'); return; }
-  if (!navigator.geolocation) { toast('Ce navigateur ne donne pas la position.'); return; }
-  GO.on = true; GO.premier = true; GO.err = ''; GO.r = GO_RMIN; goDessinerBouton();
-  goBoussoleOn();
+// mode : rien = autour de moi (GPS) ; 'adresse' = autour d'une adresse cherchée (le GPS n'est pas demandé)
+function goOuvrir(mode){
+  if (!GO_SID) { toast('Mode GO : le lien du Sheets Entreprises manque.'); return false; }
+  const adresse = mode === 'adresse';
+  if (!adresse && !navigator.geolocation) { toast('Ce navigateur ne donne pas la position.'); return false; }
+  GO.on = true; GO.premier = !adresse; GO.err = ''; GO.errPos = ''; GO.r = adresse ? 100 : GO_RMIN; goDessinerBouton();
+  goAncre(adresse ? 'adr' : 'moi');
   document.body.classList.add('go-on');
   $('#goSheet').hidden = false; $('#goSheet').classList.remove('mini');
   if (isMobile()) $('#panel').classList.remove('open');
-  goCouche.addTo(map); goMoi.addTo(map);
+  goCouche.addTo(map); goMoi.addTo(map); goZone.addTo(map);
   goRendre();
+  if (!adresse) goGps();
+  return true;
+}
+function goGps(){
+  if (GO.watch !== null || !navigator.geolocation) return;
+  goBoussoleOn();
   GO.watch = navigator.geolocation.watchPosition(goPosition, goErreurPos, { enableHighAccuracy:true, maximumAge:10000, timeout:20000 });
 }
 GO.cap = null;
@@ -1492,14 +1558,15 @@ function goFermer(){
   GO.on = false; goDessinerBouton(); document.body.classList.remove('go-on');
   goBoussoleOff();
   if (GO.watch !== null) navigator.geolocation.clearWatch(GO.watch);
-  GO.watch = null; GO.zone = null; GO.items = []; GO.pos = null; GO.vu = null; GO.vuCarte = null; GO.liste = ''; GO.opts = ''; GO.note = '';
-  goCouche.clearLayers(); goMoi.clearLayers(); goMk.clear(); goCercle = null;
-  map.removeLayer(goCouche); map.removeLayer(goMoi);
+  GO.watch = null; GO.zone = null; GO.items = []; GO.pos = null; GO.vu = null; GO.vuCarte = null; GO.liste = ''; GO.opts = ''; GO.note = ''; GO.adr = null; GO.errPos = '';
+  goCouche.clearLayers(); goMoi.clearLayers(); goZone.clearLayers(); goMk.clear(); goCercle = null; goAdrMk = null;
+  map.removeLayer(goCouche); map.removeLayer(goMoi); map.removeLayer(goZone);
+  goAncre('moi'); goAdrBarre();
   $('#goSheet').hidden = true;
 }
 function goErreurPos(e){
   if (!GO.on) return;
-  GO.err = e && e.code === 1 ? 'Localisation refusée : autorise la position pour ce site dans les réglages du téléphone.' : 'Position introuvable pour l\'instant… (GPS, réseau)';
+  GO.errPos = e && e.code === 1 ? 'Localisation refusée : autorise la position pour ce site dans les réglages du téléphone.' : 'Position introuvable pour l\'instant… (GPS, réseau)';
   goRendre();
 }
 // Partie de la carte que l'on voit vraiment (hors panneau GO, panneau de gauche et bouton GO), en pixels
@@ -1515,54 +1582,79 @@ function goZoneLibre(){
 const goMpp = (lat, z) => 40075016.686 * Math.cos(lat * Math.PI / 180) / Math.pow(2, z + 8);   // mètres par pixel
 const goRayonPx = () => { const f = goZoneLibre(); return Math.min(f.w, f.h) / 2 * .9; };
 // Rayon (m) que la carte montre autour de moi au zoom actuel, et zoom qui montre un rayon donné
-const goRayonVue = (z = map.getZoom()) => Math.round(goRayonPx() * goMpp(GO.pos.lat, z));
-const goZoomPour = r => Math.min(20, Math.max(11, Math.log2(40075016.686 * Math.cos(GO.pos.lat * Math.PI / 180) * goRayonPx() / (r * 256))));
-// Place ma position au milieu de la partie visible de la carte
+const goLat = () => (goRef() || map.getCenter()).lat;
+const goRayonVue = (z = map.getZoom()) => Math.round(goRayonPx() * goMpp(goLat(), z));
+const goZoomPour = r => Math.min(20, Math.max(11, Math.log2(40075016.686 * Math.cos(goLat() * Math.PI / 180) * goRayonPx() / (r * 256))));
+// Place le point suivi (moi ou l'adresse ; sinon le centre actuel) au milieu de la partie visible de la carte
 function goCentrer(z, anim = true){
-  if (!GO.pos) return;
+  const c = goPointSuivi() || goRef(); if (!c) return;
   z = z == null ? map.getZoom() : z;
   const f = goZoneLibre(), s = map.getSize();
   const d = L.point(f.x + f.w / 2 - s.x / 2, f.y + f.h / 2 - s.y / 2);
   GO.auto = true; clearTimeout(GO.tAuto);
-  map.setView(map.unproject(map.project(GO.pos, z).subtract(d), z), z, { animate:anim, duration:.6 });
-  GO.tAuto = setTimeout(() => { GO.auto = false; }, anim ? 900 : 60);
+  map.setView(map.unproject(map.project(c, z).subtract(d), z), z, { animate:anim, duration:.6 });
+  GO.tAuto = setTimeout(() => {
+    GO.auto = false;
+    // une animation de zoom des doigts a pu finir après la nôtre : petite correction, sans animation (une seule fois)
+    if (anim && GO.on && !GO.doigts && !GO.glisse && goEcart() > 3 && !document.querySelector('.leaflet-popup')) goCentrer(null, false);
+  }, anim ? 900 : 60);
 }
 const goPopupOuverte = () => [...goMk.values()].some(m => m.isPopupOpen());
-function goSuivre(on){ GO.suivre = on; $('#goCentrer').classList.toggle('on', on); $('#goCentrer').title = on ? 'La carte suit ta marche' : 'Me suivre à nouveau'; }
-// Le rayon de recherche = ce que montre la carte autour de moi (dézoomer étend la recherche)
-function goMajRayon(){
-  if (!GO.on || !GO.pos) return;
-  let r = Math.max(GO_RMIN, Math.min(GO_RMAX, goRayonVue()));
-  if (!GO.suivre) r = Math.max(r, GO.r);   // carte déplacée à la main : on peut étendre, jamais réduire
-  if (Math.abs(r - GO.r) / GO.r < .04) return;
-  GO.r = r;
-  if (goCercle) goCercle.setRadius(r);
-  if (!GO.zone || GO.r * 1.25 > GO.zone.r) goCharger(); else goRendre();
+function goAncre(a){
+  GO.ancre = a; GO.suivre = a === 'moi';
+  const b = $('#goCentrer'); b.classList.toggle('on', a === 'moi'); b.title = a === 'moi' ? 'La carte suit ta marche' : 'Revenir sur ma position';
 }
-function goAjusterRayon(){ if (!GO.on || !GO.pos) return; if (GO.suivre) goCentrer(null, true); else goMajRayon(); }
+const goSuivre = on => goAncre(on ? 'moi' : 'vue');
+// Le rayon de recherche = ce que montre la carte (dézoomer étend la recherche) ; carte déplacée à la main : on cherche là où elle regarde
+function goMajRayon(){
+  if (!GO.on) return;
+  const c = goRef(); if (!c) return;
+  const r = Math.max(GO_RMIN, Math.min(GO_RMAX, goRayonVue()));
+  const bouge = !GO.zone || c.distanceTo(GO.zone.c) > GO.zone.r * .3;
+  const deplace = goCercle && c.distanceTo(goCercle.getLatLng()) > 2;
+  if (Math.abs(r - GO.r) / GO.r < .04 && !bouge && !deplace) return;
+  GO.r = r; goMajCercle();
+  if (bouge || GO.r * 1.25 > GO.zone.r) goCharger(); else goRendre();
+}
+function goMajCercle(){
+  const c = GO.on ? goRef() : null;
+  if (!c) { if (goCercle) { goZone.removeLayer(goCercle); goCercle = null; } return; }
+  if (!goCercle) goCercle = L.circle(c, { radius:GO.r, color:'#7C3AED', weight:2, dashArray:'6 6', fillColor:'#7C3AED', fillOpacity:.05, interactive:false }).addTo(goZone);
+  else { goCercle.setLatLng(c); goCercle.setRadius(GO.r); }
+}
+function goAjusterRayon(){ if (!GO.on || !goRef()) return; if (goPointSuivi()) goCentrer(null, true); else goMajRayon(); }
 const goZoomCercle = r => Math.round(goZoomPour(r) * 2) / 2;
-function goCadrer(r){ if (!GO.pos) return; map.closePopup(); goSuivre(true); goCentrer(r ? goZoomCercle(r) : null, true); }
+function goCadrer(r){ if (!goRef()) return; map.closePopup(); goCentrer(r ? goZoomCercle(r) : null, true); }
+// ◎ : retour sur ma position (l'adresse cherchée est oubliée)
+function goVersMoi(){
+  map.closePopup();
+  if (GO.adr) { GO.adr = null; goAdrMarqueur(); goAdrBarre(); }
+  goAncre('moi'); goGps();
+  if (GO.pos) { GO.zone = null; goCentrer(null, true); goCharger(); }
+  else { GO.premier = true; goMajCercle(); goRendre(); }
+}
 function goPosition(p){
   if (!GO.on) return;
   const ll = L.latLng(p.coords.latitude, p.coords.longitude);
-  GO.pos = ll; GO.acc = p.coords.accuracy || 0; GO.err = '';
+  GO.pos = ll; GO.acc = p.coords.accuracy || 0; GO.errPos = '';
   goMoi.clearLayers();
   L.circle(ll, { radius:GO.acc, color:'#1a73e8', weight:0, fillOpacity:.06, interactive:false }).addTo(goMoi);   // précision du GPS, en halo léger
-  goCercle = L.circle(ll, { radius:GO.r, color:'#7C3AED', weight:2, dashArray:'6 6', fillColor:'#7C3AED', fillOpacity:.05, interactive:false }).addTo(goMoi);
+  if (GO.ancre === 'moi') goMajCercle();
   L.marker(ll, { icon:L.divIcon({ className:'', html:'<div class="gopos"><i class="gocap"' + (GO.cap == null ? ' hidden' : ' style="transform:rotate(' + GO.cap + 'deg)"') + '></i><div class="me gome"></div></div>', iconSize:[18, 18], iconAnchor:[9, 9] }), interactive:false, zIndexOffset:3000 }).addTo(goMoi);
   GO.vitesse = p.coords.speed || 0;
   if (p.coords.heading != null && !isNaN(p.coords.heading) && GO.vitesse > 1) goCap(p.coords.heading);
-  const loin = !GO.zone || ll.distanceTo(GO.zone.c) > GO.zone.r * .3 || GO.r * 1.25 > GO.zone.r;
+  const loin = GO.ancre === 'moi' && (!GO.zone || ll.distanceTo(GO.zone.c) > GO.zone.r * .3 || GO.r * 1.25 > GO.zone.r);
   if (loin) goCharger();
   else if (!GO.vu || ll.distanceTo(GO.vu) > 8) { GO.vu = ll; goRendre(); }
   // Comme un GPS : au départ, la carte se met tout près de moi (20 m autour) ; on dézoome pour voir plus loin
-  if (GO.premier) { GO.premier = false; goSuivre(true); goCentrer(goZoomCercle(GO_RMIN), true); }
-  // la carte suit ma marche ; une fiche ouverte la retient tant que je ne me suis pas éloigné de 40 m
-  else if (GO.suivre && (!GO.vuCarte || ll.distanceTo(GO.vuCarte) > (goPopupOuverte() ? 40 : 3))) { GO.vuCarte = ll; goCentrer(null, true); }
+  if (GO.premier && GO.ancre === 'moi') { GO.premier = false; goCentrer(goZoomCercle(GO_RMIN), true); }
+  // la carte suit ma marche (jamais pendant un geste des doigts) ; une fiche ouverte la retient tant que je ne me suis pas éloigné de 40 m
+  else if (GO.ancre === 'moi' && !GO.doigts && !GO.glisse && (!GO.vuCarte || ll.distanceTo(GO.vuCarte) > (goPopupOuverte() ? 40 : 3))) { GO.vuCarte = ll; goCentrer(null, true); }
 }
 async function goCharger(){
-  if (!GO.pos || GO.enCours) return;
-  const c = GO.pos, r = Math.round(Math.max(GO_ZONE_MIN, GO.r * 1.3));
+  const c = goRef();
+  if (!c || GO.enCours) return;
+  const r = Math.round(Math.max(GO_ZONE_MIN, GO.r * 1.3));
   const n = ++GO.charge; GO.enCours = true; GO.err = ''; goRendre();
   try {
     const liste = await goLire(c.lat, c.lng, r);
@@ -1572,30 +1664,33 @@ async function goCharger(){
   } catch (e) {
     console.error(e);
     GO.err = e.message === 'sans-gps' ? 'Le Catalogue n\'a pas encore les positions GPS (colonnes Lat / Lon). Remplace le workflow Catalogue PACA dans n8n par la dernière version : il refait l\'import avec les positions.'
-      : 'Lecture du Catalogue impossible (' + e.message + '). Le Sheets doit être partagé « tous les utilisateurs disposant du lien ».';
+      : 'Lecture du Catalogue impossible (' + e.message + ').' + (PRIVE ? '' : ' Le Sheets doit être partagé « tous les utilisateurs disposant du lien ».');
   } finally { if (n === GO.charge) GO.enCours = null; goRendre(); }
   // la position a pu bouger pendant la lecture
-  if (GO.on && GO.pos && GO.zone && GO.pos.distanceTo(GO.zone.c) > GO.zone.r * .3) goCharger();
+  const c2 = GO.on && goRef();
+  if (c2 && GO.zone && c2.distanceTo(GO.zone.c) > GO.zone.r * .3) goCharger();
 }
 
 let goToutes = [];
 function goVisibles(){
-  if (!GO.pos) return (goToutes = []);
-  const s = goSuivies();
-  goToutes = GO.items.map(x => ({ x, d:GO.pos.distanceTo([x.lat, x.lon]), e:goEtat(x, s) })).sort((a, b) => a.d - b.d);
+  const c = goRef(); if (!c) return (goToutes = []);
+  const s = goSuivies(), o0 = goOrigine();
+  goToutes = GO.items.map(x => { const ll = L.latLng(x.lat, x.lon); return { x, d:c.distanceTo(ll), dm:(o0 || c).distanceTo(ll), e:goEtat(x, s) }; }).sort((a, b) => a.d - b.d);
   return goToutes.filter(o => o.d <= GO.r);
 }
 function goRendre(){
   if (!GO.on) return;
   const tous = goVisibles();
   const parCat = tous.filter(o => !GO.cat || o.x.cat === GO.cat);
-  const vus = parCat.filter(o => (o.e.dj ? GO.voir.dj : GO.voir.nv));
+  const vus = parCat.filter(o => (o.e.dj ? GO.voir.dj : GO.voir.nv)).sort((a, b) => a.dm - b.dm);
+  const ref = goRef(), ou = GO.ancre === 'adr' ? ' de l\'adresse' : GO.ancre === 'vue' ? ' du centre de la carte' : '';
+  const err = GO.err || (GO.ancre === 'moi' ? GO.errPos || '' : '');
   const nDj = parCat.filter(o => o.e.dj).length, nNv = parCat.length - nDj;
   // en-tête
-  $('#goEtat').textContent = GO.err ? '' : !GO.pos ? 'Localisation en cours…' : GO.enCours && !GO.zone ? 'Lecture du catalogue…'
-    : !parCat.length && goToutes.length ? 'Rien à ' + goDist(GO.r) + ' · la plus proche à ' + goDist(goToutes[0].d)
-    : parCat.length + ' entreprise' + (parCat.length > 1 ? 's' : '') + ' à moins de ' + goDist(GO.r) + (GO.r >= GO_RMAX ? ' (max)' : '') + (GO.acc > 80 ? ' · précision ±' + Math.round(GO.acc) + ' m' : '');
-  $('#goErr').textContent = GO.err || GO.note || ''; $('#goErr').hidden = !(GO.err || GO.note);
+  $('#goEtat').textContent = err ? '' : !ref ? (GO.ancre === 'adr' ? 'Tape une adresse en haut de l\'écran' : 'Localisation en cours…') : GO.enCours && !GO.zone ? 'Lecture du catalogue…'
+    : !parCat.length && goToutes.length ? 'Rien à ' + goDist(GO.r) + ou + ' · la plus proche à ' + goDist(goToutes[0].d)
+    : parCat.length + ' entreprise' + (parCat.length > 1 ? 's' : '') + ' à moins de ' + goDist(GO.r) + ou + (GO.r >= GO_RMAX ? ' (max)' : '') + (GO.ancre === 'moi' && GO.acc > 80 ? ' · précision ±' + Math.round(GO.acc) + ' m' : '');
+  $('#goErr').textContent = err || GO.note || ''; $('#goErr').hidden = !(err || GO.note);
   $('#goRayons').querySelectorAll('[data-r]').forEach(b => b.classList.toggle('on', Math.abs(GO.r - +b.dataset.r) / +b.dataset.r < .3));
   $('#goNv').classList.toggle('off', !GO.voir.nv); $('#goDj').classList.toggle('off', !GO.voir.dj);
   $('#goNbNv').textContent = nNv; $('#goNbDj').textContent = nDj;
@@ -1605,14 +1700,14 @@ function goRendre(){
   // liste
   const ligneGo = o => '<li><button type="button" data-s="' + esc(o.x.siret) + '" class="' + (o.e.dj ? 'dj' : 'nv') + '">' +
       '<i></i><span><b>' + esc(o.x.court || o.x.nom) + '</b><small>' + esc([o.x.cat, o.x.act.replace(/\s*\([\w.]+\)$/, '')].filter(Boolean).join(' · ')) + '</small></span>' +
-      '<em>' + goDist(o.d) + '</em></button></li>';
+      '<em>' + goDist(o.dm) + '</em></button></li>';
   // Rayon serré (GPS) : on montre aussi les plus proches au-delà du cercle, pour savoir où aller
   const plus = vus.length < 8 ? goToutes.filter(o => o.d > GO.r && (!GO.cat || o.x.cat === GO.cat) && (o.e.dj ? GO.voir.dj : GO.voir.nv)).slice(0, 8 - vus.length) : [];
   const liste = vus.length || plus.length ? vus.slice(0, 300).map(ligneGo).join('') + (plus.length ? '<li class="gosep">Les plus proches, hors du cercle</li>' + plus.map(ligneGo).join('') : '')
-    : '<li class="vide">' + (GO.err ? '' : !GO.pos || (GO.enCours && !GO.zone) ? 'Un instant…' : tous.length ? 'Rien avec ces filtres.' : 'Aucune entreprise du catalogue dans ce rayon. Dézoome pour chercher plus loin.') + '</li>';
+    : '<li class="vide">' + (err ? '' : !ref ? (GO.ancre === 'adr' ? 'Cherche une adresse : les entreprises autour s\'affichent ici.' : 'Un instant…') : GO.enCours && !GO.zone ? 'Un instant…' : tous.length ? 'Rien avec ces filtres.' : 'Aucune entreprise du catalogue dans ce rayon. Dézoome pour chercher plus loin.') + '</li>';
   if (liste !== GO.liste) { GO.liste = liste; $('#goListe').innerHTML = liste; }
   // carte
-  const surCarte = vus.slice(0, 800);
+  const surCarte = vus.slice(0, 800).concat(plus);   // les plus proches hors du cercle ont aussi leur pastille (on peut les toucher dans la liste)
   const garder = new Set(surCarte.map(o => o.x.siret));
   for (const [k, m] of goMk) if (m.isPopupOpen()) garder.add(k);   // la fiche ouverte reste affichée
   for (const [k, m] of goMk) if (!garder.has(k)) { goCouche.removeLayer(m); goMk.delete(k); }
@@ -1625,12 +1720,12 @@ function goRendre(){
       m.on('popupopen', () => m.setPopupContent(goFiche(m._go)));
       goMk.set(o.x.siret, m); m.addTo(goCouche);
     } else if (m._cls !== cls) m.setIcon(L.divIcon({ className:cls, html:'<div><i></i></div>', iconSize:[26, 26], iconAnchor:[13, 13], popupAnchor:[0, -12] }));
-    const sig = cls + '|' + Math.round(o.d / 10) + '|' + (o.e.ligne || '') + '|' + (GO.ajoutEnCours === o.x.siret);
+    const sig = cls + '|' + Math.round(o.dm / 10) + '|' + (GO.pos ? Math.round(GO.pos.distanceTo([o.x.lat, o.x.lon]) / 10) : '') + '|' + (o.e.ligne || '') + '|' + (GO.ajoutEnCours === o.x.siret);
     m._cls = cls; m._go = o;
     if (m.isPopupOpen() && m._sig !== sig) m.setPopupContent(goFiche(o));
     m._sig = sig;
   });
-  if (goCercle) goCercle.setRadius(GO.r);
+  goMajCercle();
 }
 // Objet au format des fiches de la carte (pour le bloc « Y aller »)
 const goLieu = x => ({ key:'go|' + x.siret, nom:x.court || x.nom, lat:x.lat, lon:x.lon, adresse:[x.adr, [x.cp, x.ville].filter(Boolean).join(' ')].filter(Boolean).join(', '), commune:x.ville, prec:{ lvl:'insee', ok:true } });
@@ -1644,7 +1739,8 @@ function goFiche(o){
     '<h3>' + esc(x.court || x.nom) + '</h3>' +
     (x.court && x.court !== x.nom ? '<p class="com">' + esc(x.nom) + '</p>' : '') +
     '<p class="adr">' + esc([x.adr, [x.cp, x.ville].filter(Boolean).join(' ')].filter(Boolean).join(', ')) + '</p>' +
-    '<p class="com">À ' + goDist(o.d) + ' de moi</p>' +
+    (GO.adr ? '<p class="com">À ' + goDist(o.dm) + ' de l\'adresse' + (GO.pos ? ' · ' + goDist(GO.pos.distanceTo([x.lat, x.lon])) + ' de moi' : '') + '</p>'
+      : GO.pos ? '<p class="com">À ' + goDist(GO.pos.distanceTo([x.lat, x.lon])) + ' de moi</p>' : '') +
     (rows.length ? '<dl>' + rows.map(r => '<dt>' + r[0] + '</dt><dd>' + r[1] + '</dd>').join('') + '</dl>' : '') +
     (e.dj ? (ent ? '<button type="button" class="goajout voir" data-voir="' + esc(ent.key) + '">Ouvrir sa fiche entreprise</button>' : e.local ? '<p class="gonote">Ajoutée depuis cet appareil : elle apparaîtra sur la carte au prochain rafraîchissement.</p>' : '')
       : '<button type="button" class="goajout" data-ajout="' + esc(x.siret) + '"' + (attente ? ' disabled' : '') + '>' + (attente ? 'Ajout en cours…' : '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Ajouter à mes entreprises') + '</button>') +
@@ -1694,17 +1790,38 @@ async function goAjouter(siret){
 $('#goBtn').addEventListener('click', () => GO.on ? goFermer() : goOuvrir());
 $('#goFermer').addEventListener('click', goFermer);
 $('#goPoignee').addEventListener('click', () => $('#goSheet').classList.toggle('mini'));
-// Glisser la carte à la main : elle arrête de suivre (◎ pour reprendre). Zoom ou dézoom : le rayon suit la vue.
-map.on('dragstart', () => { if (GO.on && GO.suivre && !GO.auto) goSuivre(false); });
-// Zoom à deux doigts : la carte se recentre sur moi si elle me suit ; après chaque mouvement, le rayon suit la vue
-map.on('zoomend', () => { if (GO.on && GO.pos && GO.suivre && !GO.auto) goCentrer(null, true); });
-map.on('moveend', () => { if (!GO.on || !GO.pos) return; clearTimeout(GO.tz); GO.tz = setTimeout(goMajRayon, 250); });
+// Glisser la carte à la main : on cherche là où elle regarde (◎ pour revenir sur moi). Pincer pour zoomer ne compte pas comme un glissé.
+['touchstart', 'touchend', 'touchcancel'].forEach(t => map.getContainer().addEventListener(t, ev => {
+  GO.doigts = ev.touches.length; if (ev.touches.length > 1) GO.pince = Date.now();
+  // un pincement commencé par un glissé ne se termine pas par « dragend » : le geste est fini quand le dernier doigt se lève
+  if (!ev.touches.length && GO.glisse && Date.now() - (GO.pince || 0) < 1500) GO.glisse = false;
+}, { passive:true }));
+map.on('dragstart', () => { GO.glisse = GO.on && !GO.auto; });
+map.on('dragend', ev => {
+  if (!GO.glisse) return; GO.glisse = false;
+  if (Date.now() - (GO.pince || 0) < 1500 || (ev.distance || 0) < 30) return;   // pincement ou petit glissé : on garde le point suivi
+  if (GO.ancre !== 'vue') goAncre('vue');
+});
+// Zoom ou dézoom (doigts, molette, boutons + / −) : la carte se recentre sur moi ou sur l'adresse ; après chaque mouvement, le rayon suit la vue
+map.on('zoomend', () => { if (GO.on && !GO.auto && !GO.doigts && goPointSuivi()) goCentrer(null, true); });
+map.getContainer().addEventListener('touchend', ev => { if (!ev.touches.length && GO.on && !GO.auto && goPointSuivi() && Date.now() - (GO.pince || 0) < 1500) setTimeout(() => { if (!GO.doigts) goCentrer(null, true); }, 80); }, { passive:true });
+// écart (px) entre le point suivi et le milieu de la partie visible de la carte
+const goEcart = () => { const c = goPointSuivi(); if (!c) return 0; const f = goZoneLibre(), q = map.latLngToContainerPoint(c); return Math.hypot(q.x - (f.x + f.w / 2), q.y - (f.y + f.h / 2)); };
+map.on('moveend', () => {
+  if (!GO.on || GO.doigts) return;
+  clearTimeout(GO.tz);
+  GO.tz = setTimeout(() => {
+    // après un pincement (ou un petit glissé), le point suivi revient au milieu ; une fiche ouverte retient la carte
+    if (!GO.auto && !GO.doigts && !GO.glisse && goEcart() > 3 && !document.querySelector('.leaflet-popup')) { goCentrer(null, true); return; }
+    goMajRayon();
+  }, 250);
+});
 addEventListener('resize', () => { if (GO.on) setTimeout(goAjusterRayon, 120); });
 // Le panneau GO change de taille (liste réduite, contenu) : la partie visible de la carte aussi
-if (window.ResizeObserver) new ResizeObserver(() => { if (GO.on && GO.pos) { clearTimeout(GO.tr); GO.tr = setTimeout(goAjusterRayon, 150); } }).observe($('#goSheet'));
+if (window.ResizeObserver) new ResizeObserver(() => { if (GO.on && goRef()) { clearTimeout(GO.tr); GO.tr = setTimeout(goAjusterRayon, 150); } }).observe($('#goSheet'));
 $('#goRayons').addEventListener('click', ev => {
   const b = ev.target.closest('button'); if (!b) return;
-  if (b.id === 'goCentrer') { goCadrer(); return; }
+  if (b.id === 'goCentrer') { goVersMoi(); return; }
   goCadrer(+b.dataset.r);   // le zoom change, puis le rayon suit ce que montre la carte
 });
 $('#goNv').addEventListener('click', () => { GO.voir.nv = !GO.voir.nv || !GO.voir.dj; if (!GO.voir.nv && !GO.voir.dj) GO.voir.dj = true; goRendre(); });
@@ -1713,7 +1830,7 @@ $('#goCat').addEventListener('change', ev => { GO.cat = ev.target.value; goRendr
 $('#goListe').addEventListener('click', ev => {
   const b = ev.target.closest('button[data-s]'); if (!b) return;
   const m = goMk.get(b.dataset.s); if (!m) return;
-  goSuivre(false);   // je regarde une entreprise : la carte arrête de me suivre (◎ pour reprendre)
+  goAncre('vue');   // je regarde une entreprise : la carte arrête de me suivre (◎ pour reprendre)
   if (isMobile()) $('#goSheet').classList.add('mini');
   setTimeout(() => { map.flyTo(m.getLatLng(), Math.max(map.getZoom(), 17.5), { duration:.6 }); map.once('moveend', () => m.openPopup()); }, isMobile() ? 220 : 0);
 });
@@ -1732,9 +1849,94 @@ setInterval(() => { if (GO.on && !document.hidden) goRendre(); }, 15000);
 // Lien direct : ?go=1 ouvre le mode GO
 if (qs.get('go') === '1') setTimeout(goOuvrir, 400);
 // Petit accès de contrôle (tests et dépannage depuis la console du navigateur)
-window.goDebug = () => ({ r: GO.r, suivre: GO.suivre, z: map.getZoom(), zone: goZoneLibre(), vue: GO.pos ? goRayonVue() : null,
-  ecart: GO.pos ? (() => { const f = goZoneLibre(), p = map.latLngToContainerPoint(GO.pos); return Math.round(Math.hypot(p.x - (f.x + f.w / 2), p.y - (f.y + f.h / 2))); })() : null });
+window.goDebug = () => ({ r: GO.r, suivre: GO.suivre, ancre: GO.ancre, glisse: GO.glisse, doigts: GO.doigts, auto: GO.auto, z: map.getZoom(), zone: goZoneLibre(), vue: goRef() ? goRayonVue() : null,
+  ecart: goPointSuivi() ? (() => { const f = goZoneLibre(), p = map.latLngToContainerPoint(goPointSuivi()); return Math.round(Math.hypot(p.x - (f.x + f.w / 2), p.y - (f.y + f.h / 2))); })() : null,
+  cercle: goCercle ? [goCercle.getLatLng().lat, goCercle.getLatLng().lng] : null, charge: GO.zone ? [GO.zone.c.lat, GO.zone.c.lng, GO.zone.r] : null, n: GO.items.length });
 window.goZoom = d => map.setZoom(map.getZoom() + d);
+
+// ---------- Recherche d'une adresse : les entreprises du catalogue autour ----------
+const GO_GEO = 'https://data.geopf.fr/geocodage/search?index=address&autocomplete=1&limit=6&q=';
+const AD_R = { sugg:[], n:0, i:-1 };
+function goAdrMarqueur(){
+  if (goAdrMk) { goZone.removeLayer(goAdrMk); goAdrMk = null; }
+  if (!GO.adr) return;
+  goAdrMk = L.marker(GO.adr.ll, { icon:L.divIcon({ className:'goadrpin', html:'<div><i></i></div>', iconSize:[30, 40], iconAnchor:[15, 38] }), interactive:false, zIndexOffset:2500 }).addTo(goZone);
+}
+function goAdrBarre(){
+  const inp = $('#goAdrIn'); if (!inp) return;
+  if (document.activeElement !== inp) inp.value = GO.adr ? GO.adr.label : '';
+  $('#goAdrX').hidden = !inp.value;
+  $('#goAdr').classList.toggle('actif', !!GO.adr);
+}
+function goSuggFermer(){ AD_R.sugg = []; AD_R.i = -1; $('#goSugg').hidden = true; $('#goSugg').innerHTML = ''; }
+function goSuggDessiner(msg){
+  const ul = $('#goSugg');
+  if (msg) { ul.innerHTML = '<li class="vide">' + esc(msg) + '</li>'; ul.hidden = false; return; }
+  if (!AD_R.sugg.length) { goSuggFermer(); return; }
+  ul.innerHTML = AD_R.sugg.map((a, i) => '<li role="option"' + (i === AD_R.i ? ' aria-selected="true"' : '') + '><button type="button" data-i="' + i + '"><b>' + esc(a.titre) + '</b><small>' + esc(a.ctx) + '</small></button></li>').join('');
+  ul.hidden = false;
+}
+async function goSuggChercher(q){
+  const n = ++AD_R.n;
+  if (q.length < 3) { goSuggFermer(); return; }
+  try {
+    const c = map.getCenter();
+    const r = await fetch(GO_GEO + encodeURIComponent(q) + '&lat=' + c.lat.toFixed(4) + '&lon=' + c.lng.toFixed(4));
+    if (!r.ok) throw new Error(r.status);
+    const j = await r.json(); if (n !== AD_R.n) return;
+    AD_R.sugg = (j.features || []).filter(f => f && f.geometry && f.geometry.coordinates).map(f => {
+      const p = f.properties || {}, t = p.type || '';
+      const titre = t === 'municipality' ? (p.city || p.name || p.label) : (p.name || p.label || '');
+      return { titre, ctx:[t === 'municipality' ? '' : [p.postcode, p.city].filter(Boolean).join(' '), p.context].filter(Boolean).join(' · '), label:p.label || titre, type:t,
+        lat:+f.geometry.coordinates[1], lon:+f.geometry.coordinates[0] };
+    }).filter(a => isFinite(a.lat) && isFinite(a.lon));
+    AD_R.i = AD_R.sugg.length ? 0 : -1;
+    goSuggDessiner(AD_R.sugg.length ? '' : 'Aucune adresse trouvée.');
+  } catch (e) { if (n === AD_R.n) goSuggDessiner('Recherche d\'adresse indisponible (réseau).'); }
+}
+function goAdrChoisir(a){
+  if (!a) return;
+  goSuggFermer(); $('#goAdrIn').blur(); $('#goAdr').classList.remove('ouvert'); document.body.classList.remove('adr-ouvert');
+  map.closePopup();
+  if (!GO.on && !goOuvrir('adresse')) return;
+  GO.adr = { ll:L.latLng(a.lat, a.lon), label:a.label };
+  goAncre('adr'); GO.premier = false; GO.zone = null; GO.items = []; GO.err = '';
+  GO.r = a.type === 'municipality' ? 2000 : a.type === 'street' ? 300 : 100;   // une ville : 2 km ; une rue : 300 m ; une adresse : 100 m
+  goAdrMarqueur(); goAdrBarre(); goMajCercle();
+  if (isMobile()) $('#goSheet').classList.remove('mini');
+  goCentrer(goZoomCercle(GO.r), true);
+  goCharger(); goRendre();
+}
+function goAdrEffacer(){
+  const inp = $('#goAdrIn'); inp.value = ''; goSuggFermer(); $('#goAdrX').hidden = true;
+  if (!GO.adr) return;
+  GO.adr = null; goAdrMarqueur(); goAdrBarre();
+  if (!GO.on) return;
+  if (GO.watch === null) goFermer();   // ouvert par la recherche, sans GPS : on referme
+  else goVersMoi();
+}
+{
+  const inp = $('#goAdrIn'), boite = $('#goAdr');
+  let t = null;
+  inp.addEventListener('focus', () => { boite.classList.add('ouvert'); if (isMobile()) document.body.classList.add('adr-ouvert'); if (inp.value.trim().length >= 3 && !(GO.adr && inp.value === GO.adr.label)) goSuggChercher(inp.value.trim()); });
+  inp.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== inp) { boite.classList.remove('ouvert'); document.body.classList.remove('adr-ouvert'); goSuggFermer(); goAdrBarre(); } }, 180));
+  inp.addEventListener('input', () => { $('#goAdrX').hidden = !inp.value; clearTimeout(t); t = setTimeout(() => goSuggChercher(inp.value.trim()), 220); });
+  inp.addEventListener('keydown', ev => {
+    if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') { if (!AD_R.sugg.length) return; ev.preventDefault(); AD_R.i = (AD_R.i + (ev.key === 'ArrowDown' ? 1 : -1) + AD_R.sugg.length) % AD_R.sugg.length; goSuggDessiner(); }
+    else if (ev.key === 'Escape') { inp.blur(); }
+  });
+  $('#goAdrForm').addEventListener('submit', async ev => {
+    ev.preventDefault();
+    const q = inp.value.trim(); if (q.length < 3) return;
+    if (!AD_R.sugg.length) { clearTimeout(t); await goSuggChercher(q); }
+    goAdrChoisir(AD_R.sugg[Math.max(0, AD_R.i)]);
+  });
+  // pointerdown : le choix est pris avant que le champ perde le focus (clavier du téléphone)
+  $('#goSugg').addEventListener('pointerdown', ev => { const b = ev.target.closest('button[data-i]'); if (!b) return; ev.preventDefault(); goAdrChoisir(AD_R.sugg[+b.dataset.i]); });
+  $('#goSugg').addEventListener('click', ev => { const b = ev.target.closest('button[data-i]'); if (b) goAdrChoisir(AD_R.sugg[+b.dataset.i]); });
+  $('#goAdrX').addEventListener('pointerdown', ev => { ev.preventDefault(); goAdrEffacer(); });
+  $('#goAdrX').addEventListener('click', ev => { ev.preventDefault(); if (GO.adr || inp.value) goAdrEffacer(); });
+}
 
 /* ---------- Catégories : une couleur par catégorie (EHPAD, Public, Société privée, chaque secteur d'entreprise) ----------
    Les épingles prennent la couleur de leur catégorie (ou de leur statut, au choix), le point central montre l'autre.
