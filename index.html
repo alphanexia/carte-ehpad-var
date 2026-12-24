@@ -700,6 +700,30 @@ body.adr-ouvert .gobtn{visibility:hidden}
   .fipied{padding:10px 14px calc(10px + env(safe-area-inset-bottom))}
   .fs-grille{grid-template-columns:1fr 1fr}
 }
+/* ================= Téléphone : liste ouverte = la liste prend presque tout l'écran =================
+   Un seul défilement pour tout le panneau : les chiffres partent vers le haut, la recherche et Filtres restent en haut,
+   les filtres détaillés sont dans l'écran « Filtres » (bouton avec le nombre de filtres actifs). */
+@media (max-width:760px){
+  #panel.open{height:calc(100dvh - env(safe-area-inset-top, 0px) - 80px);overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scroll-padding-top:var(--hOutils, 120px)}
+  #panel.open > *{flex-shrink:0}
+  #panel.open .list{flex:none;overflow:visible;padding-bottom:12px}
+  #panel.open .grab{position:sticky;top:0;z-index:4;height:22px;background:var(--bg)}
+  #panel.open header{display:none}
+  #panel.open .brand{padding-bottom:8px}
+  #panel.open .kpi{padding:5px 8px;border-radius:11px}
+  #panel.open .kpi b{font-size:18px;line-height:1.1}
+  #panel.open .kpi span{display:block;font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #panel.open .tools{position:sticky;top:22px;z-index:3;background:var(--bg);grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:8px 12px 8px;box-shadow:0 10px 14px -12px rgba(0,0,0,.6)}
+  #panel.open .tools > #q{grid-column:1 / -1;min-height:44px}
+  #panel.open .tools > .villes{grid-column:1}
+  #panel.open .tools > .vue{grid-column:2;margin:0}
+  #panel.open .tools > .filt{grid-column:1 / -1}
+  #panel.open .tools > .types,#panel.open .tools > .cats,#panel.open .tools > #chips,#panel.open .tools > .sects,#panel.open .vue .coul{display:none!important}
+  #panel.open .vue .fbtn{min-height:44px;padding:0 14px;border-radius:14px}
+  #panel.open .gh{top:var(--hOutils, 120px)}
+  #panel.open footer{position:sticky;bottom:0;z-index:3;background:var(--bg);padding:8px 12px calc(8px + env(safe-area-inset-bottom, 0px));flex-wrap:nowrap}
+  #panel.open footer > *{min-height:42px;flex:1}
+}
 </style>
 <main id="map" aria-label="Carte de prospection"></main>
 <div id="toast" role="status"></div>
@@ -2382,6 +2406,14 @@ document.addEventListener('click', ev => {
 });
 const crayon = e => AD ? '<button type="button" class="fi-crayon" data-fiche="' + esc(e.key) + '" title="Modifier la fiche" aria-label="Modifier la fiche"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></button>' : '';
 
+/* ---------- Téléphone : hauteur de la barre de recherche collée en haut de la liste (titres de villes juste en dessous) ---------- */
+{
+  const panneau = $('#panel'), outils = panneau.querySelector('.tools'), poignee = $('#grab');
+  const majOutils = () => panneau.style.setProperty('--hOutils', Math.round((poignee ? poignee.offsetHeight : 0) + outils.offsetHeight) + 'px');
+  if (window.ResizeObserver) new ResizeObserver(majOutils).observe(outils); else addEventListener('resize', majOutils);
+  // la liste ouverte repart du haut ; « Filtres » s'ouvre aussi depuis la barre
+  new MutationObserver(() => { if (!panneau.classList.contains('open')) panneau.scrollTop = 0; majOutils(); }).observe(panneau, { attributes:true, attributeFilter:['class'] });
+}
 /* ---------- GPS : itinéraire dans l'appli du téléphone ---------- */
 const PLAT = (() => {
   const ua = navigator.userAgent || '';
@@ -2650,13 +2682,13 @@ const GEO_URL = 'https://data.geopf.fr/geocodage/search?index=address&limit=1&q=
 async function geoFetch(u){ const r = await fetch(u); if (!r.ok) return null; return ((await r.json()).features || [])[0] || null; }
 async function geocode(adr){
   const ck = 'geo1:' + norm(adr), hit = store.get(ck);
-  if (hit) return hit;
+  if (hit && !(hit.echec && Date.now() - hit.echec > 86400000)) { const { echec, ...g } = hit; return g; }
   const cp = (adr.match(/\b(\d{5})\b/) || [])[1];
   let f = await geoFetch(GEO_URL + encodeURIComponent(adr) + (cp ? '&postcode=' + cp : '')).catch(() => null);
   if (!f && cp) f = await geoFetch(GEO_URL + encodeURIComponent(adr)).catch(() => null);
   const p = f && f.properties;
   const g = f ? { lat:f.geometry.coordinates[1], lon:f.geometry.coordinates[0], geoloc:libelle(p.type, p.score), trouve:p.label || '', commune:p.city || '' } : { lat:null, lon:null, geoloc:'❌ Introuvable', trouve:'', commune:'' };
-  if (f) store.set(ck, g);
+  store.set(ck, f ? g : { ...g, echec:Date.now() });
   return g;
 }
 async function geocodeRows(rows){
@@ -2670,7 +2702,7 @@ async function geocodeRows(rows){
       done++; if (done % 4 === 0) setLive('load', 'Localisation ' + done + '/' + (done + todo.length) + '…');
     }
   };
-  await Promise.all([1, 2, 3, 4, 5].map(work));
+  await Promise.all([1, 2, 3, 4, 5, 6, 7, 8].map(work));
   return rows;
 }
 
@@ -2698,6 +2730,7 @@ async function load(){
     const fresh = prevKeys ? items.filter(e => !prevKeys.has(e.key)) : [];
     prevKeys = new Set(items.map(e => e.key));
     DATA = items; lastOK = Date.now();
+    if (MODE !== 'apps' && MODE !== 'demo') store.set('carte:cache2', { t:lastOK, rows, ents:ENT_ROWS });   // à l'ouverture suivante : affichage immédiat
     render(fresh);
     if (!premierCadrage) { premierCadrage = true; if (!qs.get('voir') && map.getCenter().equals(vueDepart.c) && map.getZoom() === vueDepart.z) fitVar(); }
     if (MODE === 'apps') store.set('ehpad83:cache', { t:lastOK, rows });
@@ -2783,8 +2816,14 @@ document.querySelectorAll('#panel header,#panel .brand').forEach(h => h.addEvent
 $('#sheetLink').href = CONFIG.SHEET_URL || '#';
 if (MODE === 'demo') $('#demo').classList.add('show');
 
-const cached = MODE === 'apps' && store.get('ehpad83:cache');
-if (cached && cached.rows) { DATA = prepare(cached.rows); prevKeys = new Set(DATA.map(e => e.key)); lastOK = cached.t; render(); }
+const cached = MODE === 'apps' ? store.get('ehpad83:cache') : MODE !== 'demo' && (!PRIVE || adMdp) ? store.get('carte:cache2') : null;
+if (cached && Array.isArray(cached.rows)) {
+  try {
+    if (Array.isArray(cached.ents)) ENT_ROWS = cached.ents;
+    DATA = [...prepare(fiAppliquer(cached.rows, 'ehpad')), ...prepare(fiAppliquer(ENT_ROWS, 'ent'), 'ent')];
+    prevKeys = new Set(DATA.map(e => e.key)); lastOK = cached.t; render(); setLive('load', 'Mise à jour…');
+  } catch (err) { console.error(err); DATA = []; prevKeys = null; }
+}
 // ?voir=Nom : ouvre directement la fiche de ce lieu (lien « Voir sur la carte » d'AlphaDiag)
 function voirDepuisLien(){
   const v = norm(qs.get('voir') || ''); if (!v) return;
